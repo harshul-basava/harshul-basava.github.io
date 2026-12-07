@@ -830,7 +830,10 @@ p {
   justify-content: center;
 }
 
+/* Every habit header (icon or tracking name) is lifted off day 1 by the same
+   amount so they share one line; the header row's height doesn't change. */
 .ht-habit-icon {
+  transform: translateY(-0.3rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1035,8 +1038,6 @@ p {
 .ht-habit-head.is-track .ht-habit-icon {
   max-width: 100%;
   padding: 0.2rem 0.45rem;
-  /* Lifted off day 1 a little, without changing the header row's height. */
-  transform: translateY(-0.3rem);
 }
 
 /* Same type as the hover tooltip (buttons don't inherit the page font). */
@@ -1104,7 +1105,7 @@ p {
 /* Raised so the gap above day 1 is a bit more than the button's own height
    (translate % is relative to the button), without changing row layout. */
 .ht-add-habit {
-  transform: translateY(-115%);
+  transform: translateY(-175%);
 }
 
 .ht-add-habit:hover,
