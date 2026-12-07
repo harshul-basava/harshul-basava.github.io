@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 
 /* Light (icy) / dark palette switch for the tracker. The choice is saved per
    device; page.tsx applies it before first paint via data-theme on .ht-theme. */
@@ -17,6 +17,7 @@ const subscribe = (cb: () => void) => {
 
 export default function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, read, () => "light");
+  const maskId = useId(); // unique id for the moon's cut-out mask
   const next = theme === "dark" ? "light" : "dark";
 
   const toggle = () => {
@@ -43,8 +44,16 @@ export default function ThemeToggle() {
           // sun
           <path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm-1-5h2v3h-2Zm0 17h2v3h-2ZM2 11h3v2H2Zm17 0h3v2h-3ZM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4Zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4ZM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1Zm12.1-12.1 2.1-2.1 1.4 1.4-2.1 2.1Z" />
         ) : (
-          // moon
-          <path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5Z" />
+          // moon: a full circle with a smaller circle cut out (chunky crescent)
+          <>
+            <defs>
+              <mask id={maskId}>
+                <rect width="24" height="24" fill="#fff" />
+                <circle cx="17" cy="7" r="7" fill="#000" />
+              </mask>
+            </defs>
+            <circle cx="12" cy="12" r="9.5" mask={`url(#${maskId})`} />
+          </>
         )}
       </svg>
     </button>
