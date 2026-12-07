@@ -93,9 +93,14 @@ export function HabitHeader({
         aria-expanded={open}
         aria-label={habit.title}
       >
-        <HabitIcon name={habit.icon} />
+        {habitKind(habit) === "track" ? (
+          <span className="ht-habit-name">{habit.title}</span>
+        ) : (
+          <HabitIcon name={habit.icon} />
+        )}
       </button>
-      {!open && (
+      {/* Hover title for icon columns only; tracking columns already show the name. */}
+      {!open && habitKind(habit) !== "track" && (
         <span className="ht-habit-tip" aria-hidden="true">
           {habit.title}
         </span>
@@ -103,7 +108,7 @@ export function HabitHeader({
       {open && (
         <div className="ht-habit-pop" role="dialog" aria-label={habit.title}>
           <p className="ht-habit-pop-title">
-            <HabitIcon name={habit.icon} />
+            {habitKind(habit) !== "track" && <HabitIcon name={habit.icon} />}
             {habit.title}
             <span className={`ht-kind-tag is-${habitKind(habit)}`}>
               {KIND_LABEL[habitKind(habit)]}
@@ -266,28 +271,31 @@ export function AddHabit({ onAdd }: { onAdd: (h: Omit<Habit, "id">) => void }) {
             </div>
           </fieldset>
 
-          <fieldset className="ht-field">
-            <legend>Icon</legend>
-            <div className="ht-icon-grid">
-              {HABIT_ICONS.map((ic) => (
-                <label
-                  key={ic}
-                  className={`ht-icon-opt${ic === icon ? " is-selected" : ""}`}
-                >
-                  <input
-                    type="radio"
-                    name="habit-icon"
-                    value={ic}
-                    checked={ic === icon}
-                    onChange={() => setIcon(ic)}
-                    className="sr-only"
-                  />
-                  <HabitIcon name={ic} />
-                  <span className="sr-only">{ic}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          {/* Tracking habits are labeled by name, so no icon is needed. */}
+          {kind !== "track" && (
+            <fieldset className="ht-field">
+              <legend>Icon</legend>
+              <div className="ht-icon-grid">
+                {HABIT_ICONS.map((ic) => (
+                  <label
+                    key={ic}
+                    className={`ht-icon-opt${ic === icon ? " is-selected" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="habit-icon"
+                      value={ic}
+                      checked={ic === icon}
+                      onChange={() => setIcon(ic)}
+                      className="sr-only"
+                    />
+                    <HabitIcon name={ic} />
+                    <span className="sr-only">{ic}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           <div className="ht-dialog-actions">
             <button type="button" onClick={close}>
