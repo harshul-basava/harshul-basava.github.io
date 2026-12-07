@@ -37,8 +37,9 @@ function monthInfo(index: number): MonthInfo {
 
 type Sleep = Record<string, number>; // day number -> hours slept the night before
 
-// Sleep grid columns: 2 through 10 hours.
-const SLEEP_HOURS = Array.from({ length: 9 }, (_, i) => i + 2);
+// Sleep grid columns: 1 through 10 hours. The 1-hour column carries the
+// vertical axis line.
+const SLEEP_HOURS = Array.from({ length: 10 }, (_, i) => i + 1);
 
 // Everything is kept in this browser's localStorage, one entry per kind per month.
 const storageKey = (kind: "notes" | "sleep", m: MonthInfo) =>
@@ -202,7 +203,6 @@ function MonthGrid({ month }: { month: MonthInfo }) {
                   </button>
                 ))}
               </div>
-              {/* Room for more habit columns to the right. */}
             </div>
           </div>
         );

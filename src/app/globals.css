@@ -648,23 +648,40 @@ p {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-/* ── Sleep tracker: 9 columns (2–10 h) at the start of the habits area ── */
+/* ── Sleep tracker: 10 columns (1–10 h) pinned to the right edge; the space
+   to its left is left free for other habits. ── */
 .ht-habits {
   display: flex;
+  justify-content: flex-end;
   padding-left: 0.75rem;
 }
 
 .ht-sleep {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(9, 1.7rem);
+  grid-template-columns: repeat(10, 1.7rem);
   height: 100%;
 }
 
-/* Header row = an axis: hour numbers over a line with a tick at each hour. */
-.ht-head .ht-sleep {
-  position: relative;
+/* The generic header-cell padding would shift the axis off the grid below. */
+.ht-head > .ht-habits {
+  padding: 0.2rem 0 0 0.75rem;
 }
 
+/* Vertical axis through the 1-hour column. Body rows have no gaps, so each
+   row's segment joins into one line that meets the top axis in a corner. */
+.ht-row:not(.ht-head) .ht-sleep::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.85rem; /* center of the first (1 h) column */
+  width: 1px;
+  background: rgba(157, 191, 170, 0.55);
+  pointer-events: none;
+}
+
+/* Header row = an axis: hour numbers over a line with a tick at each hour. */
 .ht-head .ht-sleep::after {
   content: "";
   position: absolute;
