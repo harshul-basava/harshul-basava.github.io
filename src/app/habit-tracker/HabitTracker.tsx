@@ -21,6 +21,8 @@ import {
   type Marks,
 } from "./Habits";
 import NoteViewer from "./NoteViewer";
+import { PhotoButton, PhotoViewer } from "./Photos";
+import { deletePhoto, photoDays, photoKey, savePhoto } from "./photoStore";
 
 type MonthInfo = {
   year: number;
@@ -201,6 +203,51 @@ function MonthGrid({ month }: { month: MonthInfo }) {
   );
   const [openHabit, setOpenHabit] = useState<string | null>(null);
   const [viewingDay, setViewingDay] = useState<number | null>(null); // past day's memory in the viewer
+
+  // Photos: which days have one (loaded from IndexedDB), and which is open.
+  const [photos, setPhotos] = useState<Set<number>>(() => new Set());
+  const [viewingPhoto, setViewingPhoto] = useState<number | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const uploadDay = useRef<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    photoDays(month.year, month.month)
+      .then((days) => alive && setPhotos(new Set(days)))
+      .catch(() => {}); // storage unavailable: no photos shown
+    return () => {
+      alive = false;
+    };
+  }, [month.year, month.month]);
+
+  const pickPhoto = (day: number) => {
+    uploadDay.current = day;
+    fileRef.current?.click();
+  };
+
+  const onFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const day = uploadDay.current;
+    e.target.value = ""; // allow picking the same file again later
+    if (!file || day === null) return;
+    try {
+      await savePhoto(photoKey(month.year, month.month, day), file);
+      setPhotos((prev) => new Set(prev).add(day));
+      setViewingPhoto(day); // show what was just added
+    } catch (err) {
+      console.error("Could not save photo", err);
+    }
+  };
+
+  const removePhoto = async (day: number) => {
+    await deletePhoto(photoKey(month.year, month.month, day)).catch(() => {});
+    setPhotos((prev) => {
+      const next = new Set(prev);
+      next.delete(day);
+      return next;
+    });
+    setViewingPhoto(null);
+  };
   const closeHabit = useCallback(() => setOpenHabit(null), []);
   const monthName = month.label.split(" ")[0];
 
@@ -285,6 +332,7 @@ function MonthGrid({ month }: { month: MonthInfo }) {
         <div className="ht-day" role="columnheader" aria-label="Day" />
         {/* Visually blank; label kept for screen readers. */}
         <div className="ht-notes" role="columnheader" aria-label="Memories" />
+        <div className="ht-photo" role="columnheader" aria-label="Photo" />
         <div
           className="ht-habits"
           role="columnheader"
@@ -353,6 +401,15 @@ function MonthGrid({ month }: { month: MonthInfo }) {
                 />
               )}
             </div>
+            <div className="ht-photo" role="cell">
+              <PhotoButton
+                label={`${monthName} ${day}`}
+                hasPhoto={photos.has(day)}
+                disabled={locked}
+                onUpload={() => pickPhoto(day)}
+                onView={() => setViewingPhoto(day)}
+              />
+            </div>
             <div className="ht-habits" role="cell">
               <div className="ht-habit-cols">
                 {orderedHabits.map((h) =>
@@ -397,6 +454,30 @@ function MonthGrid({ month }: { month: MonthInfo }) {
           </div>
         );
       })}
+
+      {/* One hidden picker shared by every day's photo button. */}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        onChange={onFilePicked}
+        hidden
+      />
+
+      {viewingPhoto !== null && (
+        <PhotoViewer
+          key={viewingPhoto}
+          photoKey={photoKey(month.year, month.month, viewingPhoto)}
+          caption={`${monthName} ${viewingPhoto}, ${month.year}`}
+          onReplace={() => {
+            const day = viewingPhoto;
+            setViewingPhoto(null);
+            pickPhoto(day);
+          }}
+          onRemove={() => removePhoto(viewingPhoto)}
+          onClose={() => setViewingPhoto(null)}
+        />
+      )}
 
       {viewingDay !== null && (
         <NoteViewer

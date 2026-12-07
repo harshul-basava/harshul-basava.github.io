@@ -617,18 +617,135 @@ p {
   flex: 1 1 0;
   min-height: 1.15rem;
   display: grid;
-  /* day number | memories (3/7) | habits (4/7) */
-  grid-template-columns: 2.5rem minmax(0, 3fr) minmax(0, 4fr);
+  /* day number | memories | photo button | habits. Memories keep the width
+     they had as 3/7 of the space after the day column; the photo column is
+     extra, pushing the divider and habits right. */
+  grid-template-columns:
+    2.5rem calc((100% - 2.5rem) * 3 / 7) 1.9rem minmax(0, 1fr);
 }
 
-/* Rows have no gaps, so each cell's edge joins into one continuous divider.
-   It starts at day 1: the header row doesn't draw it. */
-.ht-notes {
+/* Rows have no gaps, so each cell's edge joins into one continuous divider
+   (now after the photo column). It starts at day 1: the header row doesn't draw it. */
+.ht-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-right: 1px solid rgba(157, 191, 170, 0.35);
 }
 
-.ht-head > .ht-notes {
+.ht-head > .ht-photo {
   border-right-color: transparent;
+}
+
+.ht-photo-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.15rem;
+  background: none;
+  border: none;
+  border-radius: 3px;
+  color: var(--ink);
+  opacity: 0.3;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+
+.ht-photo-btn svg {
+  display: block;
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: currentColor;
+}
+
+.ht-photo-btn:hover,
+.ht-photo-btn:focus-visible {
+  opacity: 0.75;
+}
+
+.ht-photo-btn.has-photo {
+  opacity: 1;
+  color: #ffffff;
+}
+
+.ht-photo-btn:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Photo viewer: the picture as a white-bordered print, date written below. */
+.ht-photo-viewer {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  max-width: none;
+  max-height: none;
+  font-family: var(--font-noto-sans-mono), monospace;
+}
+
+.ht-photo-viewer::backdrop {
+  background: rgba(5, 12, 18, 0.7);
+}
+
+.ht-print {
+  margin: 0;
+  background: #fbfaf7;
+  padding: 14px 14px 0;
+  border-radius: 2px;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.25),
+    0 18px 50px rgba(0, 0, 0, 0.5);
+  transform: rotate(-0.6deg);
+}
+
+.ht-print img {
+  display: block;
+  max-width: min(80vw, 900px);
+  max-height: 72vh;
+  width: auto;
+  height: auto;
+}
+
+.ht-print-loading {
+  width: 320px;
+  height: 240px;
+  background: #e9e7e2;
+}
+
+.ht-print figcaption {
+  padding: 12px 2px 16px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #55524c;
+  letter-spacing: 0.02em;
+}
+
+.ht-photo-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  font-size: 0.72rem;
+  color: var(--ink);
+}
+
+.ht-photo-actions button {
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: var(--ink);
+  background: rgba(15, 31, 43, 0.85);
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0.15rem 0.6rem;
+  cursor: pointer;
+}
+
+.ht-photo-actions button.is-danger {
+  border-color: #e58a86;
+  color: #f2b8b5;
 }
 
 .ht-row > div {
