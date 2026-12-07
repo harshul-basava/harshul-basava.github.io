@@ -469,8 +469,8 @@ p {
   font-family: inherit;
   font-size: 0.9rem;
   color: var(--ink);
-  background: #0f2419;
-  border: 1px solid var(--muted);
+  background: var(--field);
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
   padding: 0.4rem 0.7rem;
 }
@@ -496,7 +496,7 @@ p {
 
 .pw-form button:hover:not(:disabled) {
   background: var(--accent);
-  color: #0f2419;
+  color: #ffffff;
 }
 
 .pw-form button:disabled {
@@ -509,24 +509,55 @@ p {
   top: calc(100% + 0.5rem);
   left: 0;
   font-size: 0.8rem;
-  color: #f2b8b5;
+  color: var(--bad);
   margin: 0;
 }
 
-/* ── Habit tracker background ──
-   Same pattern image as the site, hue-shifted from green to a dark icy blue.
-   Sits above body's green background and below the page content (z 2). */
+/* ── Habit tracker theme: icy blue ──
+   Colors for everything in the tracker (page, phone view, password screen,
+   dialogs). Scoped to .ht-theme so the homepage keeps its green palette. */
+.ht-theme {
+  --ink: #12304f; /* text, icons */
+  --muted: #3d6890; /* secondary text */
+  --accent: #1f74c4; /* focus rings, selected states */
+  --line: rgba(18, 48, 79, 0.22);
+  --line-strong: rgba(18, 48, 79, 0.42);
+  --hover: rgba(255, 255, 255, 0.35);
+  --hover-strong: rgba(255, 255, 255, 0.55);
+  --field: rgba(255, 255, 255, 0.55);
+  --panel: #f3faff; /* popovers, dialogs, tooltips */
+  --good: #178a4c;
+  --good-tint: rgba(23, 138, 76, 0.14);
+  --bad: #cc3a3a;
+  --bad-tint: rgba(204, 58, 58, 0.12);
+  --today: rgba(255, 255, 255, 0.38);
+  --locked: rgba(18, 48, 79, 0.09);
+  color: var(--ink);
+}
+
+/* Background: icy blue (between #a3d0fb and #b5e5ec) with the site's swirl
+   pattern multiplied on top. */
 .ht-bg {
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background-color: #14283a;
+  background: linear-gradient(160deg, #b8e6f1 0%, #a6d4f6 55%, #9cc9f3 100%);
+}
+
+.ht-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image: url("/background-green.jpg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  filter: hue-rotate(78deg) saturate(1.5) brightness(1.08);
+  /* Dark original -> light grey keeping its swirl contrast, then multiplied
+     so the swirls read as slightly deeper blue. */
+  filter: grayscale(1) brightness(4.4) contrast(1.7);
+  mix-blend-mode: multiply;
+  opacity: 0.5;
 }
 
 /* ── Habit tracker ──
@@ -630,7 +661,7 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid rgba(157, 191, 170, 0.35);
+  border-right: 1px solid var(--line);
 }
 
 .ht-head > .ht-photo {
@@ -665,7 +696,7 @@ p {
 
 .ht-photo-btn.has-photo {
   opacity: 1;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .ht-photo-btn:focus-visible {
@@ -736,7 +767,7 @@ p {
   font-family: inherit;
   font-size: 0.7rem;
   color: var(--ink);
-  background: rgba(15, 31, 43, 0.85);
+  background: var(--panel);
   border: 1px solid var(--muted);
   border-radius: 4px;
   padding: 0.15rem 0.6rem;
@@ -744,8 +775,8 @@ p {
 }
 
 .ht-photo-actions button.is-danger {
-  border-color: #e58a86;
-  color: #f2b8b5;
+  border-color: var(--bad);
+  color: var(--bad);
 }
 
 .ht-row > div {
@@ -811,12 +842,12 @@ p {
 }
 
 .ht-note-preview:hover {
-  background: rgba(240, 237, 232, 0.05);
+  background: var(--hover);
 }
 
 .ht-note-preview:focus-visible {
   outline: none;
-  background: rgba(15, 36, 25, 0.55);
+  background: var(--hover-strong);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
@@ -845,8 +876,8 @@ p {
   font-size: 0.85rem;
   line-height: 1.5;
   color: var(--ink);
-  background: #142a3a;
-  border: 1px solid rgba(157, 191, 170, 0.45);
+  background: var(--field);
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
   padding: 0.5rem 0.6rem;
   resize: vertical;
@@ -859,7 +890,7 @@ p {
 
 .ht-notes input:focus-visible {
   outline: none;
-  background: rgba(15, 36, 25, 0.55);
+  background: var(--hover-strong);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
@@ -891,7 +922,7 @@ p {
   bottom: 0;
   left: calc(var(--sleep-col) / 2); /* the 1 h position */
   width: 1px;
-  background: rgba(157, 191, 170, 0.55);
+  background: var(--line-strong);
   pointer-events: none;
 }
 
@@ -903,7 +934,7 @@ p {
   left: calc(var(--sleep-col) / 2); /* 1 h */
   right: calc(var(--sleep-col) / 2); /* 10 h */
   height: 1px;
-  background: rgba(157, 191, 170, 0.55);
+  background: var(--line-strong);
 }
 
 .ht-sleep-label {
@@ -925,7 +956,7 @@ p {
   left: 50%;
   width: 1px;
   height: 4px;
-  background: rgba(157, 191, 170, 0.55);
+  background: var(--line-strong);
   transform: translateX(-50%);
 }
 
@@ -963,7 +994,7 @@ p {
   position: absolute;
   bottom: 50%;
   width: 1px;
-  background: rgba(157, 191, 170, 0.5);
+  background: var(--line-strong);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -984,7 +1015,7 @@ p {
 /* Days before tracking started: whole row shaded grey so it reads as
    "not applicable", distinct from an empty day. */
 .is-before-start {
-  background: rgba(120, 130, 140, 0.16);
+  background: var(--locked);
 }
 
 .is-before-start .ht-day {
@@ -1020,7 +1051,7 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--ink);
   padding: 0.2rem;
   background: none;
   border: none;
@@ -1038,7 +1069,7 @@ p {
 
 .ht-habit-icon:hover,
 .ht-habit-icon[aria-expanded="true"] {
-  background: rgba(240, 237, 232, 0.12);
+  background: var(--hover);
 }
 
 .ht-habit-icon:focus-visible {
@@ -1055,7 +1086,7 @@ p {
   transform: translate(-50%, 3px);
   white-space: nowrap;
   pointer-events: none;
-  background: #0f1f2b;
+  background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--muted);
   border-radius: 4px;
@@ -1087,7 +1118,7 @@ p {
   left: 0;
   z-index: 30;
   width: 16rem;
-  background: #0f1f2b;
+  background: var(--panel);
   border: 1px solid var(--muted);
   border-radius: 6px;
   padding: 0.65rem 0.75rem;
@@ -1113,7 +1144,7 @@ p {
 .ht-habit-pop-title svg {
   width: 0.85rem;
   height: 0.85rem;
-  fill: #ffffff;
+  fill: var(--ink);
   flex: none;
 }
 
@@ -1122,13 +1153,13 @@ p {
   font-size: 0.62rem;
   font-weight: 400;
   color: var(--muted);
-  border: 1px solid rgba(157, 191, 170, 0.45);
+  border: 1px solid var(--line-strong);
   border-radius: 3px;
   padding: 0 0.3rem;
 }
 
 .ht-habit-pop-desc {
-  color: #d6dde3;
+  color: var(--ink);
   white-space: pre-wrap;
 }
 
@@ -1160,8 +1191,8 @@ p {
 }
 
 .ht-habit-pop-actions button.is-danger {
-  border-color: #e58a86;
-  color: #f2b8b5;
+  border-color: var(--bad);
+  color: var(--bad);
 }
 
 /* Day cells: ✓ green / ✗ red / empty. */
@@ -1178,7 +1209,7 @@ p {
 }
 
 .ht-habit-cell:hover:not(:disabled) {
-  background: rgba(240, 237, 232, 0.06);
+  background: var(--hover);
 }
 
 .ht-habit-cell:disabled {
@@ -1202,11 +1233,11 @@ p {
 
 /* Green = the outcome you want (✓ for starting, ✗ for stopping). */
 .ht-habit-cell.is-good svg {
-  stroke: #5fd38d;
+  stroke: var(--good);
 }
 
 .ht-habit-cell.is-bad svg {
-  stroke: #ef6b6b;
+  stroke: var(--bad);
 }
 
 /* Tracking habit: a small number box, a bit wider than ✓/✗ columns. */
@@ -1259,12 +1290,12 @@ p {
 }
 
 .ht-track-cell input:hover:not(:disabled) {
-  background: rgba(240, 237, 232, 0.06);
+  background: var(--hover);
 }
 
 .ht-track-cell input:focus-visible {
   outline: none;
-  background: rgba(15, 31, 43, 0.7);
+  background: var(--field);
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
@@ -1278,7 +1309,7 @@ p {
   font-size: 0.7rem;
   color: var(--muted);
   background: transparent;
-  border: 1px dashed rgba(157, 191, 170, 0.55);
+  border: 1px dashed var(--line-strong);
   border-radius: 4px;
   padding: 0.1rem 0.55rem;
   cursor: pointer;
@@ -1302,7 +1333,7 @@ p {
 .ht-dialog {
   margin: auto;
   width: min(24rem, calc(100vw - 2rem));
-  background: #0f1f2b;
+  background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--muted);
   border-radius: 8px;
@@ -1340,8 +1371,8 @@ p {
   font-family: inherit;
   font-size: 0.8rem;
   color: var(--ink);
-  background: #142a3a;
-  border: 1px solid rgba(157, 191, 170, 0.45);
+  background: var(--field);
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
   padding: 0.35rem 0.5rem;
   resize: vertical;
@@ -1357,7 +1388,7 @@ p {
 .ht-kind-toggle {
   display: inline-flex;
   align-self: flex-start;
-  border: 1px solid rgba(157, 191, 170, 0.45);
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -1370,11 +1401,11 @@ p {
 }
 
 .ht-kind-toggle label + label {
-  border-left: 1px solid rgba(157, 191, 170, 0.45);
+  border-left: 1px solid var(--line-strong);
 }
 
 .ht-kind-toggle label.is-selected {
-  color: #0f1f2b;
+  color: #ffffff;
   background: var(--ink);
 }
 
@@ -1394,7 +1425,7 @@ p {
   align-items: center;
   justify-content: center;
   aspect-ratio: 1;
-  color: #ffffff;
+  color: var(--ink);
   border: 1px solid transparent;
   border-radius: 5px;
   cursor: pointer;
@@ -1406,12 +1437,12 @@ p {
 }
 
 .ht-icon-opt:hover {
-  background: rgba(240, 237, 232, 0.08);
+  background: var(--hover);
 }
 
 .ht-icon-opt.is-selected {
   border-color: var(--accent);
-  background: rgba(240, 237, 232, 0.1);
+  background: var(--hover);
 }
 
 .ht-icon-opt:has(input:focus-visible) {
@@ -1436,7 +1467,7 @@ p {
 }
 
 .ht-today {
-  background: rgba(126, 203, 160, 0.08);
+  background: var(--today);
 }
 
 .ht-today .ht-day {
@@ -1501,7 +1532,7 @@ p {
   align-items: flex-start;
   gap: 0.6rem;
   padding: 1.1rem 0;
-  border-top: 1px solid rgba(157, 191, 170, 0.25);
+  border-top: 1px solid var(--line);
 }
 
 .tv-label {
@@ -1518,8 +1549,8 @@ p {
   font-size: 16px; /* 16px+ stops iOS zooming on focus */
   line-height: 1.5;
   color: var(--ink);
-  background: rgba(15, 31, 43, 0.6);
-  border: 1px solid rgba(157, 191, 170, 0.35);
+  background: var(--field);
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.65rem 0.75rem;
   resize: vertical;
@@ -1543,7 +1574,7 @@ p {
   font-size: 0.85rem;
   color: var(--ink);
   background: transparent;
-  border: 1px dashed rgba(157, 191, 170, 0.6);
+  border: 1px dashed var(--line-strong);
   border-radius: 6px;
   padding: 0.4rem 0.9rem;
   cursor: pointer;
@@ -1602,7 +1633,7 @@ p {
   justify-content: space-between;
   gap: 1rem;
   min-height: 3.25rem;
-  border-bottom: 1px solid rgba(157, 191, 170, 0.15);
+  border-bottom: 1px solid var(--line);
 }
 
 .tv-habit:last-child {
@@ -1622,7 +1653,7 @@ p {
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
-  fill: #ffffff;
+  fill: var(--ink);
 }
 
 .tv-marks {
@@ -1638,7 +1669,7 @@ p {
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid rgba(157, 191, 170, 0.45);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -1647,28 +1678,28 @@ p {
   width: 1.2rem;
   height: 1.2rem;
   fill: none;
-  stroke: rgba(240, 237, 232, 0.45);
+  stroke: rgba(18, 48, 79, 0.4);
   stroke-width: 3;
   stroke-linecap: square;
   stroke-linejoin: miter;
 }
 
 .tv-mark.is-good {
-  border-color: #5fd38d;
-  background: rgba(95, 211, 141, 0.15);
+  border-color: var(--good);
+  background: var(--good-tint);
 }
 
 .tv-mark.is-good svg {
-  stroke: #5fd38d;
+  stroke: var(--good);
 }
 
 .tv-mark.is-bad {
-  border-color: #ef6b6b;
-  background: rgba(239, 107, 107, 0.15);
+  border-color: var(--bad);
+  background: var(--bad-tint);
 }
 
 .tv-mark.is-bad svg {
-  stroke: #ef6b6b;
+  stroke: var(--bad);
 }
 
 .tv-number {
@@ -1679,8 +1710,8 @@ p {
   font-size: 16px;
   text-align: center;
   color: var(--ink);
-  background: rgba(15, 31, 43, 0.6);
-  border: 1px solid rgba(157, 191, 170, 0.45);
+  background: var(--field);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   font-variant-numeric: tabular-nums;
 }

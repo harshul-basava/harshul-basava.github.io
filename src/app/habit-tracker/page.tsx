@@ -13,10 +13,10 @@ export default async function HabitTrackerPage() {
   const session = (await cookies()).get(AUTH_COOKIE)?.value;
 
   return (
-    <>
-      {/* This page's own background: the site's pattern, recolored icy blue. */}
+    // .ht-theme carries the tracker's icy color scheme (see globals.css).
+    <div className="ht-theme">
       <div className="ht-bg" aria-hidden="true" />
       {isValidSession(session) ? <HabitTracker /> : <PasswordForm />}
-    </>
+    </div>
   );
 }
