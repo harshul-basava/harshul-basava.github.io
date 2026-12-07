@@ -15,7 +15,9 @@ import {
   habitKind,
   nextMark,
   orderHabits,
+  TrackCell,
   type Habit,
+  type Mark,
   type Marks,
 } from "./Habits";
 
@@ -248,10 +250,22 @@ function MonthGrid({ month }: { month: MonthInfo }) {
     });
   };
 
+  const setTracked = (habitId: string, day: number, n: number | null) => {
+    setMarks((prev) => {
+      const forHabit = { ...(prev[habitId] ?? {}) };
+      if (n === null) delete forHabit[String(day)];
+      else forHabit[String(day)] = n;
+      const next = { ...prev, [habitId]: forHabit };
+      save(marksKey, next);
+      return next;
+    });
+  };
+
   const cycleMark = (habitId: string, day: number) => {
     setMarks((prev) => {
       const forHabit = { ...(prev[habitId] ?? {}) };
-      const m = nextMark(forHabit[String(day)]);
+      const cur = forHabit[String(day)];
+      const m = nextMark(typeof cur === "number" ? undefined : cur);
       if (m) forHabit[String(day)] = m;
       else delete forHabit[String(day)];
       const next = { ...prev, [habitId]: forHabit };
@@ -325,16 +339,34 @@ function MonthGrid({ month }: { month: MonthInfo }) {
             </div>
             <div className="ht-habits" role="cell">
               <div className="ht-habit-cols">
-                {orderedHabits.map((h) => (
-                  <HabitCell
-                    key={h.id}
-                    label={`${h.title}, ${monthName} ${day}`}
-                    kind={habitKind(h)}
-                    mark={marks[h.id]?.[String(day)]}
-                    disabled={locked}
-                    onCycle={() => cycleMark(h.id, day)}
-                  />
-                ))}
+                {orderedHabits.map((h) =>
+                  habitKind(h) === "track" ? (
+                    <TrackCell
+                      key={h.id}
+                      label={`${h.title}, ${monthName} ${day}`}
+                      value={
+                        typeof marks[h.id]?.[String(day)] === "number"
+                          ? (marks[h.id][String(day)] as number)
+                          : undefined
+                      }
+                      disabled={locked}
+                      onCommit={(n) => setTracked(h.id, day, n)}
+                    />
+                  ) : (
+                    <HabitCell
+                      key={h.id}
+                      label={`${h.title}, ${monthName} ${day}`}
+                      kind={habitKind(h)}
+                      mark={
+                        typeof marks[h.id]?.[String(day)] === "number"
+                          ? undefined
+                          : (marks[h.id]?.[String(day)] as Mark | undefined)
+                      }
+                      disabled={locked}
+                      onCycle={() => cycleMark(h.id, day)}
+                    />
+                  ),
+                )}
               </div>
               <div className="ht-habit-free" />
               <SleepTrack

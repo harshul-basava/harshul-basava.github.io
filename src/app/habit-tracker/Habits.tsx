@@ -19,17 +19,25 @@ export type Habit = {
   // Missing on habits saved before this existed -> treated as "start".
   kind?: HabitKind;
 };
-export type HabitKind = "start" | "stop";
+// start: building it (✓ good) · stop: quitting it (✗ good) · track: log a number
+export type HabitKind = "start" | "stop" | "track";
+
+export const KIND_LABEL: Record<HabitKind, string> = {
+  start: "starting",
+  stop: "stopping",
+  track: "tracking",
+};
 
 export const habitKind = (h: Habit): HabitKind => h.kind ?? "start";
 
-// Starting habits first, then stopping; each group keeps the order added.
-export const orderHabits = (habits: Habit[]) => [
-  ...habits.filter((h) => habitKind(h) === "start"),
-  ...habits.filter((h) => habitKind(h) === "stop"),
-];
+// Tracking first, then starting, then stopping; each group keeps the order added.
+export const orderHabits = (habits: Habit[]) =>
+  (["track", "start", "stop"] as const).flatMap((k) =>
+    habits.filter((h) => habitKind(h) === k),
+  );
 export type Mark = "done" | "missed";
-export type Marks = Record<string, Record<string, Mark>>; // habitId -> day -> mark
+// habitId -> day -> ✓/✗ mark, or a number for tracking habits
+export type Marks = Record<string, Record<string, Mark | number>>;
 
 export const HABIT_ICONS = ICON_NAMES;
 
@@ -71,7 +79,10 @@ export function HabitHeader({
   }, [open, onClose]);
 
   return (
-    <div className="ht-habit-head" ref={wrapRef}>
+    <div
+      className={`ht-habit-head${habitKind(habit) === "track" ? " is-track" : ""}`}
+      ref={wrapRef}
+    >
       <button
         type="button"
         className="ht-habit-icon"
@@ -95,7 +106,7 @@ export function HabitHeader({
             <HabitIcon name={habit.icon} />
             {habit.title}
             <span className={`ht-kind-tag is-${habitKind(habit)}`}>
-              {habitKind(habit) === "start" ? "starting" : "stopping"}
+              {KIND_LABEL[habitKind(habit)]}
             </span>
           </p>
           {habit.description ? (
@@ -239,7 +250,7 @@ export function AddHabit({ onAdd }: { onAdd: (h: Omit<Habit, "id">) => void }) {
           <fieldset className="ht-field">
             <legend>This habit is something I&rsquo;m…</legend>
             <div className="ht-kind-toggle">
-              {(["start", "stop"] as const).map((k) => (
+              {(["start", "stop", "track"] as const).map((k) => (
                 <label key={k} className={k === kind ? "is-selected" : ""}>
                   <input
                     type="radio"
@@ -249,7 +260,7 @@ export function AddHabit({ onAdd }: { onAdd: (h: Omit<Habit, "id">) => void }) {
                     onChange={() => setKind(k)}
                     className="sr-only"
                   />
-                  {k === "start" ? "starting" : "stopping"}
+                  {KIND_LABEL[k]}
                 </label>
               ))}
             </div>
@@ -293,5 +304,55 @@ export function AddHabit({ onAdd }: { onAdd: (h: Omit<Habit, "id">) => void }) {
         </form>
       </dialog>
     </>
+  );
+}
+
+/* ── Tracking habit cell: a number. Typed freely, saved on blur / Enter. ── */
+export function TrackCell({
+  label,
+  value,
+  disabled,
+  onCommit,
+}: {
+  label: string;
+  value: number | undefined;
+  disabled: boolean;
+  onCommit: (n: number | null) => void;
+}) {
+  const shown = value === undefined ? "" : String(value);
+  const [draft, setDraft] = useState<string | null>(null); // non-null while editing
+
+  const commit = () => {
+    if (draft === null) return;
+    const t = draft.trim();
+    const n = Number(t);
+    if (t === "" || t === "-" || t === ".") onCommit(null);
+    else if (Number.isFinite(n)) onCommit(n);
+    setDraft(null);
+  };
+
+  return (
+    <div className="ht-track-cell">
+      <input
+        type="text"
+        inputMode="decimal"
+        value={draft ?? shown}
+        onFocus={() => setDraft(shown)}
+        onChange={(e) => {
+          // Digits with an optional leading minus and one decimal point.
+          if (/^-?\d*\.?\d*$/.test(e.target.value)) setDraft(e.target.value);
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            setDraft(null);
+            e.currentTarget.blur();
+          }
+        }}
+        disabled={disabled}
+        aria-label={label}
+      />
+    </div>
   );
 }

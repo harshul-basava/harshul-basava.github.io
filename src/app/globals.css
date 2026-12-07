@@ -1023,6 +1023,46 @@ p {
   stroke: #ef6b6b;
 }
 
+/* Tracking habit: a small number box, a bit wider than ✓/✗ columns. */
+.ht-habit-head.is-track {
+  width: 2.6rem;
+}
+
+.ht-track-cell {
+  width: 2.6rem;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ht-track-cell input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.7rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  padding: 0 0.15rem;
+}
+
+.ht-track-cell input:hover:not(:disabled) {
+  background: rgba(240, 237, 232, 0.06);
+}
+
+.ht-track-cell input:focus-visible {
+  outline: none;
+  background: rgba(15, 31, 43, 0.7);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.ht-track-cell input:disabled {
+  cursor: default;
+}
+
 /* "+ habit" button, centered in the free space. */
 .ht-add-habit {
   font-family: inherit;
