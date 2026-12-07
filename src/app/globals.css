@@ -674,6 +674,72 @@ p {
   padding: 0 0.6rem;
 }
 
+/* Past days: a one-line preview button that opens the full entry. */
+.ht-note-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.7rem;
+  line-height: 1;
+  text-align: left;
+  padding: 0 0.6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ht-note-preview:hover {
+  background: rgba(240, 237, 232, 0.05);
+}
+
+.ht-note-preview:focus-visible {
+  outline: none;
+  background: rgba(15, 36, 25, 0.55);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.ht-note-viewer {
+  width: min(34rem, calc(100vw - 2rem));
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.ht-note-full {
+  max-height: 60vh;
+  overflow-y: auto;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 0.9rem;
+}
+
+.ht-note-edit {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.9rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #142a3a;
+  border: 1px solid rgba(157, 191, 170, 0.45);
+  border-radius: 4px;
+  padding: 0.5rem 0.6rem;
+  resize: vertical;
+}
+
+.ht-note-edit:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .ht-notes input:focus-visible {
   outline: none;
   background: rgba(15, 36, 25, 0.55);

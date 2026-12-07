@@ -20,6 +20,7 @@ import {
   type Mark,
   type Marks,
 } from "./Habits";
+import NoteViewer from "./NoteViewer";
 
 type MonthInfo = {
   year: number;
@@ -199,6 +200,7 @@ function MonthGrid({ month }: { month: MonthInfo }) {
     load<Marks[string]>(marksKey),
   );
   const [openHabit, setOpenHabit] = useState<string | null>(null);
+  const [viewingDay, setViewingDay] = useState<number | null>(null); // past day's memory in the viewer
   const closeHabit = useCallback(() => setOpenHabit(null), []);
   const monthName = month.label.split(" ")[0];
 
@@ -318,6 +320,8 @@ function MonthGrid({ month }: { month: MonthInfo }) {
         const future = day > month.editableThrough; // read-only until that day comes
         const beforeStart = day < month.editableFrom; // before tracking began
         const locked = future || beforeStart;
+        const past = !locked && day !== month.today; // earlier, editable days open in the viewer
+        const note = notes[String(day)] ?? "";
         return (
           <div
             key={day}
@@ -328,14 +332,26 @@ function MonthGrid({ month }: { month: MonthInfo }) {
               {day}
             </div>
             <div className="ht-notes" role="cell">
-              <input
-                type="text"
-                value={notes[String(day)] ?? ""}
-                onChange={(e) => updateNote(day, e.target.value)}
-                disabled={locked}
-                aria-label={`Memories for ${monthName} ${day}`}
-                spellCheck
-              />
+              {past ? (
+                // One-line preview; click to see (and edit) the full entry.
+                <button
+                  type="button"
+                  className="ht-note-preview"
+                  onClick={() => setViewingDay(day)}
+                  aria-label={`Memories for ${monthName} ${day}${note ? "" : " (empty)"}: open`}
+                >
+                  {note}
+                </button>
+              ) : (
+                <input
+                  type="text"
+                  value={note}
+                  onChange={(e) => updateNote(day, e.target.value)}
+                  disabled={locked}
+                  aria-label={`Memories for ${monthName} ${day}`}
+                  spellCheck
+                />
+              )}
             </div>
             <div className="ht-habits" role="cell">
               <div className="ht-habit-cols">
@@ -381,6 +397,16 @@ function MonthGrid({ month }: { month: MonthInfo }) {
           </div>
         );
       })}
+
+      {viewingDay !== null && (
+        <NoteViewer
+          key={viewingDay}
+          title={`${monthName} ${viewingDay}`}
+          text={notes[String(viewingDay)] ?? ""}
+          onSave={(t) => updateNote(viewingDay, t)}
+          onClose={() => setViewingDay(null)}
+        />
+      )}
     </div>
   );
 }
