@@ -513,6 +513,22 @@ p {
   margin: 0;
 }
 
+/* ── Habit tracker background ──
+   Same pattern image as the site, hue-shifted from green to a dark icy blue.
+   Sits above body's green background and below the page content (z 2). */
+.ht-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: #14283a;
+  background-image: url("/background-green.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: hue-rotate(78deg) saturate(1.5) brightness(1.08);
+}
+
 /* ── Habit tracker ──
    Fixed full-viewport layer so it escapes body's centered flex row (built for
    the homepage). Rows share the viewport height equally so a 31-day month fits
@@ -777,6 +793,16 @@ p {
 
 .is-future .ht-day {
   opacity: 0.4;
+}
+
+/* Days before tracking started: whole row shaded grey so it reads as
+   "not applicable", distinct from an empty day. */
+.is-before-start {
+  background: rgba(120, 130, 140, 0.16);
+}
+
+.is-before-start .ht-day {
+  opacity: 0.35;
 }
 
 .ht-today {

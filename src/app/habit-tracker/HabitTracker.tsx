@@ -13,14 +13,16 @@ type MonthInfo = {
   month: number; // 0-11
   days: number;
   today: number | null; // day to highlight, only when this is the current month
+  editableFrom: number; // first day that can be edited (days before START are greyed out)
   editableThrough: number; // last day that can be edited (no future days)
   label: string;
 };
 
 type Notes = Record<string, string>; // day number -> note
 
-// First month the tracker covers. The back arrow stops here.
-const FIRST_MONTH = { year: 2026, month: 11 }; // December 2026
+// The day tracking started. Earlier days are greyed out (not "empty"), and the
+// back arrow stops at this month.
+const START = { year: 2026, month: 11, day: 6 }; // December 6, 2026
 
 // Months as a single counter so stepping across years is simple arithmetic.
 const toIndex = (year: number, month: number) => year * 12 + month;
@@ -30,11 +32,14 @@ function monthInfo(index: number, now: Date): MonthInfo {
   const month = index % 12;
   const days = new Date(year, month + 1, 0).getDate();
   const current = toIndex(now.getFullYear(), now.getMonth());
+  const startIndex = toIndex(START.year, START.month);
   return {
     year,
     month,
     days,
     today: index === current ? now.getDate() : null,
+    editableFrom:
+      index < startIndex ? days + 1 : index === startIndex ? START.day : 1,
     editableThrough:
       index < current ? days : index === current ? now.getDate() : 0,
     label: new Date(year, month, 1).toLocaleString("en-US", {
@@ -109,7 +114,7 @@ export default function HabitTracker() {
 function Tracker() {
   const now = useNow();
   const current = toIndex(now.getFullYear(), now.getMonth());
-  const first = Math.min(toIndex(FIRST_MONTH.year, FIRST_MONTH.month), current);
+  const first = Math.min(toIndex(START.year, START.month), current);
   const [viewIndex, setViewIndex] = useState(current);
   const month = monthInfo(viewIndex, now);
 
@@ -211,10 +216,12 @@ function MonthGrid({ month }: { month: MonthInfo }) {
       {Array.from({ length: month.days }, (_, i) => i + 1).map((day) => {
         const slept = sleep[String(day)];
         const future = day > month.editableThrough; // read-only until that day comes
+        const beforeStart = day < month.editableFrom; // before tracking began
+        const locked = future || beforeStart;
         return (
           <div
             key={day}
-            className={`ht-row${day === month.today ? " ht-today" : ""}${future ? " is-future" : ""}`}
+            className={`ht-row${day === month.today ? " ht-today" : ""}${future ? " is-future" : ""}${beforeStart ? " is-before-start" : ""}`}
             role="row"
           >
             <div className="ht-day" role="rowheader">
@@ -225,7 +232,7 @@ function MonthGrid({ month }: { month: MonthInfo }) {
                 type="text"
                 value={notes[String(day)] ?? ""}
                 onChange={(e) => updateNote(day, e.target.value)}
-                disabled={future}
+                disabled={locked}
                 aria-label={`Memories for ${monthName} ${day}`}
                 spellCheck
               />
@@ -235,7 +242,7 @@ function MonthGrid({ month }: { month: MonthInfo }) {
                 label={`Hours of sleep the night before ${monthName} ${day}`}
                 value={slept}
                 showGuide={day === month.today}
-                disabled={future}
+                disabled={locked}
                 axisRef={axisRef}
                 onChange={(h) => setSleepFor(day, h)}
               />

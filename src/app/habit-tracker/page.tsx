@@ -11,7 +11,12 @@ export const metadata: Metadata = {
 
 export default async function HabitTrackerPage() {
   const session = (await cookies()).get(AUTH_COOKIE)?.value;
-  if (!isValidSession(session)) return <PasswordForm />;
 
-  return <HabitTracker />;
+  return (
+    <>
+      {/* This page's own background: the site's pattern, recolored icy blue. */}
+      <div className="ht-bg" aria-hidden="true" />
+      {isValidSession(session) ? <HabitTracker /> : <PasswordForm />}
+    </>
+  );
 }
