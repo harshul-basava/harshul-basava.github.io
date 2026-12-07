@@ -621,9 +621,14 @@ p {
   grid-template-columns: 2.5rem minmax(0, 3fr) minmax(0, 4fr);
 }
 
-/* Rows have no gaps, so each cell's edge joins into one continuous divider. */
+/* Rows have no gaps, so each cell's edge joins into one continuous divider.
+   It starts at day 1: the header row doesn't draw it. */
 .ht-notes {
   border-right: 1px solid rgba(157, 191, 170, 0.35);
+}
+
+.ht-head > .ht-notes {
+  border-right-color: transparent;
 }
 
 .ht-row > div {
@@ -675,11 +680,9 @@ p {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-/* ── Sleep tracker: 10 columns (1–10 h) pinned to the right edge; the space
-   to its left is left free for other habits. ── */
+/* ── Habits area: [habit columns][free space with "+ habit"][sleep axis] ── */
 .ht-habits {
   display: flex;
-  justify-content: flex-end;
   padding-left: 0.75rem;
 }
 
@@ -803,6 +806,337 @@ p {
 
 .is-before-start .ht-day {
   opacity: 0.35;
+}
+
+/* ── Habit columns ── */
+.ht-habit-cols {
+  display: flex;
+  height: 100%;
+}
+
+.ht-habit-free {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ht-habit-head {
+  position: relative;
+  width: 1.9rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ht-habit-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  padding: 0.2rem;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ht-habit-icon svg,
+.ht-icon-opt svg {
+  display: block;
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: currentColor;
+}
+
+.ht-habit-icon:hover,
+.ht-habit-icon[aria-expanded="true"] {
+  background: rgba(240, 237, 232, 0.12);
+}
+
+.ht-habit-icon:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Hover title: same pill style as the site's other tooltips. */
+.ht-habit-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 20;
+  transform: translate(-50%, 3px);
+  white-space: nowrap;
+  pointer-events: none;
+  background: #0f1f2b;
+  color: var(--ink);
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.7rem;
+  opacity: 0;
+  transition: opacity 0.12s, transform 0.12s;
+}
+
+.ht-habit-head:hover .ht-habit-tip,
+.ht-habit-icon:focus-visible + .ht-habit-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Popover/tooltip/dialog live inside the header row, which is uppercase;
+   reset that so titles and descriptions show as typed. */
+.ht-habit-tip,
+.ht-habit-pop,
+.ht-dialog {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Click: description panel below the icon. */
+.ht-habit-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: 16rem;
+  background: #0f1f2b;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.75rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.ht-habit-pop p {
+  font-size: inherit;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ht-habit-pop-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 0.35rem !important;
+}
+
+.ht-habit-pop-title svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: #ffffff;
+  flex: none;
+}
+
+.ht-habit-pop-desc {
+  color: #d6dde3;
+  white-space: pre-wrap;
+}
+
+.ht-habit-pop-desc.is-empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.ht-habit-pop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.ht-habit-pop-actions button,
+.ht-dialog-actions button {
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+
+.ht-habit-pop-actions button.is-danger {
+  border-color: #e58a86;
+  color: #f2b8b5;
+}
+
+/* Day cells: ✓ green / ✗ red / empty. */
+.ht-habit-cell {
+  width: 1.9rem;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.ht-habit-cell:hover:not(:disabled) {
+  background: rgba(240, 237, 232, 0.06);
+}
+
+.ht-habit-cell:disabled {
+  cursor: default;
+}
+
+.ht-habit-cell:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+
+.ht-habit-cell svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.ht-habit-cell.is-done svg {
+  stroke: #5fd38d;
+}
+
+.ht-habit-cell.is-missed svg {
+  stroke: #ef6b6b;
+}
+
+/* "+ habit" button, centered in the free space. */
+.ht-add-habit {
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed rgba(157, 191, 170, 0.55);
+  border-radius: 4px;
+  padding: 0.1rem 0.55rem;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.ht-add-habit:hover,
+.ht-add-habit:focus-visible {
+  color: var(--ink);
+  border-color: var(--ink);
+  outline: none;
+}
+
+/* New-habit form. */
+.ht-dialog {
+  margin: auto;
+  width: min(24rem, calc(100vw - 2rem));
+  background: #0f1f2b;
+  color: var(--ink);
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  padding: 1.1rem 1.2rem;
+  font-family: var(--font-noto-sans-mono), monospace;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+
+.ht-dialog::backdrop {
+  background: rgba(5, 12, 18, 0.55);
+}
+
+.ht-dialog h2 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 0.9rem;
+}
+
+.ht-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.8rem;
+  border: none;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.ht-field legend {
+  margin-bottom: 0.3rem;
+}
+
+.ht-field input,
+.ht-field textarea {
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--ink);
+  background: #142a3a;
+  border: 1px solid rgba(157, 191, 170, 0.45);
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  resize: vertical;
+}
+
+.ht-field input:focus-visible,
+.ht-field textarea:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ht-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.3rem;
+}
+
+.ht-icon-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.ht-icon-opt svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.ht-icon-opt:hover {
+  background: rgba(240, 237, 232, 0.08);
+}
+
+.ht-icon-opt.is-selected {
+  border-color: var(--accent);
+  background: rgba(240, 237, 232, 0.1);
+}
+
+.ht-icon-opt:has(input:focus-visible) {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ht-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.ht-dialog-actions button.is-primary {
+  border-color: var(--accent);
+}
+
+.ht-dialog-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .ht-today {

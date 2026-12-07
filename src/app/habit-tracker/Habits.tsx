@@ -1,0 +1,253 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { HabitIcon, ICON_NAMES } from "./icons";
+
+/* ─────────────────────────────────────────────────────────────
+   Custom habit columns.
+
+   • Habits (title, description, icon) are shared across months.
+   • Each day's mark is per month: empty → done (✓) → missed (✗) → empty.
+   ───────────────────────────────────────────────────────────── */
+
+export type Habit = {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+};
+export type Mark = "done" | "missed";
+export type Marks = Record<string, Record<string, Mark>>; // habitId -> day -> mark
+
+export const HABIT_ICONS = ICON_NAMES;
+
+export const nextMark = (m: Mark | undefined): Mark | undefined =>
+  m === undefined ? "done" : m === "done" ? "missed" : undefined;
+
+/* ── Column header: icon; hover shows the title, click shows the description ── */
+export function HabitHeader({
+  habit,
+  open,
+  onToggle,
+  onClose,
+  onRemove,
+}: {
+  habit: Habit;
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onRemove: () => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  // Close the description on an outside click or Escape.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  return (
+    <div className="ht-habit-head" ref={wrapRef}>
+      <button
+        type="button"
+        className="ht-habit-icon"
+        onClick={() => {
+          setConfirming(false);
+          onToggle();
+        }}
+        aria-expanded={open}
+        aria-label={habit.title}
+      >
+        <HabitIcon name={habit.icon} />
+      </button>
+      {!open && (
+        <span className="ht-habit-tip" aria-hidden="true">
+          {habit.title}
+        </span>
+      )}
+      {open && (
+        <div className="ht-habit-pop" role="dialog" aria-label={habit.title}>
+          <p className="ht-habit-pop-title">
+            <HabitIcon name={habit.icon} />
+            {habit.title}
+          </p>
+          {habit.description ? (
+            <p className="ht-habit-pop-desc">{habit.description}</p>
+          ) : (
+            <p className="ht-habit-pop-desc is-empty">No description.</p>
+          )}
+          <div className="ht-habit-pop-actions">
+            {confirming ? (
+              <>
+                <span>Remove this habit and its checks?</span>
+                <button type="button" className="is-danger" onClick={onRemove}>
+                  remove
+                </button>
+                <button type="button" onClick={() => setConfirming(false)}>
+                  cancel
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setConfirming(true)}>
+                remove habit
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── One day's cell: click cycles empty → ✓ → ✗ → empty ── */
+export function HabitCell({
+  label,
+  mark,
+  disabled,
+  onCycle,
+}: {
+  label: string;
+  mark: Mark | undefined;
+  disabled: boolean;
+  onCycle: () => void;
+}) {
+  const state =
+    mark === "done" ? "done" : mark === "missed" ? "missed" : "not set";
+  return (
+    <button
+      type="button"
+      className={`ht-habit-cell${mark ? ` is-${mark}` : ""}`}
+      onClick={onCycle}
+      disabled={disabled}
+      aria-label={`${label}: ${state}`}
+    >
+      {mark === "done" && (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="5,12.5 10,17.5 19,7" />
+        </svg>
+      )}
+      {mark === "missed" && (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="6.5" y1="6.5" x2="17.5" y2="17.5" />
+          <line x1="17.5" y1="6.5" x2="6.5" y2="17.5" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/* ── "+ habit" button and its form (title, description, icon) ── */
+export function AddHabit({ onAdd }: { onAdd: (h: Omit<Habit, "id">) => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [icon, setIcon] = useState<string>(HABIT_ICONS[0]);
+
+  const close = () => dialogRef.current?.close();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const t = title.trim();
+    if (!t) return;
+    onAdd({ title: t, description: description.trim(), icon });
+    setTitle("");
+    setDescription("");
+    setIcon(HABIT_ICONS[0]);
+    close();
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="ht-add-habit"
+        onClick={() => dialogRef.current?.showModal()}
+      >
+        + habit
+      </button>
+
+      <dialog
+        ref={dialogRef}
+        className="ht-dialog"
+        aria-labelledby="ht-dialog-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close(); // click on backdrop
+        }}
+      >
+        <form onSubmit={submit}>
+          <h2 id="ht-dialog-title">New habit</h2>
+
+          <label className="ht-field">
+            <span>Title</span>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={60}
+              required
+              autoFocus
+            />
+          </label>
+
+          <label className="ht-field">
+            <span>Description</span>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              maxLength={500}
+            />
+          </label>
+
+          <fieldset className="ht-field">
+            <legend>Icon</legend>
+            <div className="ht-icon-grid">
+              {HABIT_ICONS.map((ic) => (
+                <label
+                  key={ic}
+                  className={`ht-icon-opt${ic === icon ? " is-selected" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="habit-icon"
+                    value={ic}
+                    checked={ic === icon}
+                    onChange={() => setIcon(ic)}
+                    className="sr-only"
+                  />
+                  <HabitIcon name={ic} />
+                  <span className="sr-only">{ic}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="ht-dialog-actions">
+            <button type="button" onClick={close}>
+              cancel
+            </button>
+            <button
+              type="submit"
+              className="is-primary"
+              disabled={!title.trim()}
+            >
+              add
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}

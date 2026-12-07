@@ -1,12 +1,21 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type RefObject,
 } from "react";
+import {
+  AddHabit,
+  HabitCell,
+  HabitHeader,
+  nextMark,
+  type Habit,
+  type Marks,
+} from "./Habits";
 
 type MonthInfo = {
   year: number;
@@ -78,8 +87,20 @@ const clampHours = (h: number) =>
   SLEEP_STEP;
 
 // Everything is kept in this browser's localStorage, one entry per kind per month.
-const storageKey = (kind: "notes" | "sleep", m: MonthInfo) =>
+const storageKey = (kind: "notes" | "sleep" | "marks", m: MonthInfo) =>
   `habit-tracker:${kind}:${m.year}-${String(m.month + 1).padStart(2, "0")}`;
+
+// The habit list itself is shared by every month.
+const HABITS_KEY = "habit-tracker:habits";
+
+function loadHabits(): Habit[] {
+  try {
+    const saved = localStorage.getItem(HABITS_KEY);
+    return saved ? (JSON.parse(saved) as Habit[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 function load<T>(key: string): Record<string, T> {
   try {
@@ -167,6 +188,13 @@ function MonthGrid({ month }: { month: MonthInfo }) {
   const sleepKey = storageKey("sleep", month);
   const [notes, setNotes] = useState<Notes>(() => load<string>(notesKey));
   const [sleep, setSleep] = useState<Sleep>(() => load<number>(sleepKey));
+  const marksKey = storageKey("marks", month);
+  const [habits, setHabits] = useState<Habit[]>(loadHabits);
+  const [marks, setMarks] = useState<Marks>(() =>
+    load<Marks[string]>(marksKey),
+  );
+  const [openHabit, setOpenHabit] = useState<string | null>(null);
+  const closeHabit = useCallback(() => setOpenHabit(null), []);
   const monthName = month.label.split(" ")[0];
 
   const updateNote = (day: number, text: string) => {
@@ -189,6 +217,46 @@ function MonthGrid({ month }: { month: MonthInfo }) {
     });
   };
 
+  const addHabit = (h: Omit<Habit, "id">) => {
+    // Make the id once, outside the updater: React may run updaters twice (dev
+    // Strict Mode), and two different ids would desync state and storage.
+    const id = `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    setHabits((prev) => {
+      const next = [...prev, { ...h, id }];
+      save(HABITS_KEY, next);
+      return next;
+    });
+  };
+
+  // Removes the habit everywhere and its checks for this month. Other months'
+  // checks for it are left in storage but no longer shown.
+  const removeHabit = (id: string) => {
+    setOpenHabit(null);
+    setHabits((prev) => {
+      const next = prev.filter((h) => h.id !== id);
+      save(HABITS_KEY, next);
+      return next;
+    });
+    setMarks((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      save(marksKey, next);
+      return next;
+    });
+  };
+
+  const cycleMark = (habitId: string, day: number) => {
+    setMarks((prev) => {
+      const forHabit = { ...(prev[habitId] ?? {}) };
+      const m = nextMark(forHabit[String(day)]);
+      if (m) forHabit[String(day)] = m;
+      else delete forHabit[String(day)];
+      const next = { ...prev, [habitId]: forHabit };
+      save(marksKey, next);
+      return next;
+    });
+  };
+
   // The header axis; today's hover guide line is drawn up to its bottom edge.
   const axisRef = useRef<HTMLDivElement>(null);
 
@@ -201,8 +269,23 @@ function MonthGrid({ month }: { month: MonthInfo }) {
         <div
           className="ht-habits"
           role="columnheader"
-          aria-label="Hours of sleep"
+          aria-label="Habits and hours of sleep"
         >
+          <div className="ht-habit-cols">
+            {habits.map((h) => (
+              <HabitHeader
+                key={h.id}
+                habit={h}
+                open={openHabit === h.id}
+                onToggle={() => setOpenHabit((o) => (o === h.id ? null : h.id))}
+                onClose={closeHabit}
+                onRemove={() => removeHabit(h.id)}
+              />
+            ))}
+          </div>
+          <div className="ht-habit-free">
+            <AddHabit onAdd={addHabit} />
+          </div>
           <div className="ht-sleep" aria-hidden="true" ref={axisRef}>
             {SLEEP_HOURS.map((h) => (
               <span key={h} className="ht-sleep-label">
@@ -238,6 +321,18 @@ function MonthGrid({ month }: { month: MonthInfo }) {
               />
             </div>
             <div className="ht-habits" role="cell">
+              <div className="ht-habit-cols">
+                {habits.map((h) => (
+                  <HabitCell
+                    key={h.id}
+                    label={`${h.title}, ${monthName} ${day}`}
+                    mark={marks[h.id]?.[String(day)]}
+                    disabled={locked}
+                    onCycle={() => cycleMark(h.id, day)}
+                  />
+                ))}
+              </div>
+              <div className="ht-habit-free" />
               <SleepTrack
                 label={`Hours of sleep the night before ${monthName} ${day}`}
                 value={slept}
