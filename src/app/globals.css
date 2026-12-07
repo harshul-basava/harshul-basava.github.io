@@ -660,13 +660,42 @@ p {
   height: 100%;
 }
 
+/* Header row = an axis: hour numbers over a line with a tick at each hour. */
+.ht-head .ht-sleep {
+  position: relative;
+}
+
+.ht-head .ht-sleep::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0.85rem; /* center of the first column */
+  right: 0.85rem; /* center of the last column */
+  height: 1px;
+  background: rgba(157, 191, 170, 0.55);
+}
+
 .ht-sleep-label {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding-bottom: 6px; /* room for the tick */
   font-size: 0.65rem;
+  line-height: 1;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.ht-sleep-label::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 4px;
+  background: rgba(157, 191, 170, 0.55);
+  transform: translateX(-50%);
 }
 
 .ht-sleep-cell {
@@ -680,20 +709,18 @@ p {
   cursor: pointer;
 }
 
-/* Faint guide dot in every cell; the chosen hour gets a solid one. */
+/* No guide dots: cells are blank until hovered (preview) or chosen (solid). */
 .ht-dot {
-  width: 3px;
-  height: 3px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--muted);
-  opacity: 0.35;
+  opacity: 0;
   transition: width 0.12s, height 0.12s, opacity 0.12s, background 0.12s;
 }
 
 .ht-sleep-cell:hover .ht-dot {
-  width: 7px;
-  height: 7px;
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
 .ht-sleep-cell.is-set .ht-dot {
