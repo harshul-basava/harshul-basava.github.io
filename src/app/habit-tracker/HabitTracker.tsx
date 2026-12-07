@@ -21,110 +21,28 @@ import {
   type Marks,
 } from "./Habits";
 import NoteViewer from "./NoteViewer";
+import TodayView from "./TodayView";
 import { PhotoButton, PhotoViewer } from "./Photos";
 import { deletePhoto, photoDays, photoKey, savePhoto } from "./photoStore";
-
-type MonthInfo = {
-  year: number;
-  month: number; // 0-11
-  days: number;
-  today: number | null; // day to highlight, only when this is the current month
-  editableFrom: number; // first day that can be edited (days before START are greyed out)
-  editableThrough: number; // last day that can be edited (no future days)
-  label: string;
-};
-
-type Notes = Record<string, string>; // day number -> note
-
-// The day tracking started. Earlier days are greyed out (not "empty"), and the
-// back arrow stops at this month.
-const START = { year: 2026, month: 11, day: 6 }; // December 6, 2026
-
-// Months as a single counter so stepping across years is simple arithmetic.
-const toIndex = (year: number, month: number) => year * 12 + month;
-
-function monthInfo(index: number, now: Date): MonthInfo {
-  const year = Math.floor(index / 12);
-  const month = index % 12;
-  const days = new Date(year, month + 1, 0).getDate();
-  const current = toIndex(now.getFullYear(), now.getMonth());
-  const startIndex = toIndex(START.year, START.month);
-  return {
-    year,
-    month,
-    days,
-    today: index === current ? now.getDate() : null,
-    editableFrom:
-      index < startIndex ? days + 1 : index === startIndex ? START.day : 1,
-    editableThrough:
-      index < current ? days : index === current ? now.getDate() : 0,
-    label: new Date(year, month, 1).toLocaleString("en-US", {
-      month: "long",
-      year: "numeric",
-    }),
-  };
-}
-
-// Current time, refreshed every few seconds so the clock, "today", and the
-// future-day lock stay right if the page is left open (e.g. past midnight).
-function useNow(intervalMs = 5000) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
-
-type Sleep = Record<string, number>; // day number -> hours slept the night before
-
-// Sleep axis: 1 through 10 hours, one column per hour (labels sit at column
-// centers). The 1-hour position carries the vertical axis line.
-const SLEEP_MIN = 1;
-const SLEEP_MAX = 10;
-const SLEEP_HOURS = Array.from(
-  { length: SLEEP_MAX - SLEEP_MIN + 1 },
-  (_, i) => i + SLEEP_MIN,
-);
-const SLEEP_STEP = 0.05; // click precision (3 minutes); keeps quarter hours exact
-const SLEEP_KEY_STEP = 0.25; // arrow-key step (15 minutes)
-
-const clampHours = (h: number) =>
-  Math.round(Math.min(SLEEP_MAX, Math.max(SLEEP_MIN, h)) / SLEEP_STEP) *
-  SLEEP_STEP;
-
-// Everything is kept in this browser's localStorage, one entry per kind per month.
-const storageKey = (kind: "notes" | "sleep" | "marks", m: MonthInfo) =>
-  `habit-tracker:${kind}:${m.year}-${String(m.month + 1).padStart(2, "0")}`;
-
-// The habit list itself is shared by every month.
-const HABITS_KEY = "habit-tracker:habits";
-
-function loadHabits(): Habit[] {
-  try {
-    const saved = localStorage.getItem(HABITS_KEY);
-    return saved ? (JSON.parse(saved) as Habit[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function load<T>(key: string): Record<string, T> {
-  try {
-    const saved = localStorage.getItem(key);
-    return saved ? (JSON.parse(saved) as Record<string, T>) : {};
-  } catch {
-    return {}; // Unreadable storage: start empty.
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage full or blocked: keep the in-memory value.
-  }
-}
+import {
+  HABITS_KEY,
+  SLEEP_HOURS,
+  SLEEP_KEY_STEP,
+  SLEEP_MAX,
+  SLEEP_MIN,
+  START,
+  clampHours,
+  load,
+  loadHabits,
+  monthInfo,
+  save,
+  storageKey,
+  toIndex,
+  useNow,
+  type MonthInfo,
+  type Notes,
+  type Sleep,
+} from "./store";
 
 const subscribeNoop = () => () => {};
 
@@ -136,7 +54,28 @@ export default function HabitTracker() {
     () => true,
     () => false,
   );
-  return isClient ? <Tracker /> : null;
+  return isClient ? <Root /> : null;
+}
+
+// Phones get a today-only entry screen; wider screens get the month grid.
+const PHONE_QUERY = "(max-width: 760px)";
+const subscribePhone = (cb: () => void) => {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+
+function Root() {
+  const isPhone = useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  );
+  const now = useNow();
+  if (!isPhone) return <Tracker />;
+  // Keyed by date so the view resets to the new day at midnight.
+  const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  return <TodayView key={dateKey} now={now} />;
 }
 
 function Tracker() {

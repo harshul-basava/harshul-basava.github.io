@@ -1443,3 +1443,252 @@ p {
   color: var(--accent);
   font-weight: 500;
 }
+
+/* ── Phone "today" view ──
+   Fixed full-viewport scroll area like the grid, sized for thumbs. */
+.tv-page {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem
+    calc(2.5rem + env(safe-area-inset-bottom));
+  font-family: var(--font-noto-sans-mono), monospace;
+  color: var(--ink);
+}
+
+.tv-empty {
+  margin-top: 40vh;
+  text-align: center;
+  color: var(--muted);
+}
+
+.tv-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.tv-header h1 {
+  display: flex;
+  flex-direction: column;
+  font-size: 1.9rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.tv-header h1 span {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 0.3rem;
+}
+
+.tv-header time {
+  padding-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tv-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid rgba(157, 191, 170, 0.25);
+}
+
+.tv-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tv-memory {
+  width: 100%;
+  min-height: 7rem;
+  font-family: inherit;
+  font-size: 16px; /* 16px+ stops iOS zooming on focus */
+  line-height: 1.5;
+  color: var(--ink);
+  background: rgba(15, 31, 43, 0.6);
+  border: 1px solid rgba(157, 191, 170, 0.35);
+  border-radius: 6px;
+  padding: 0.65rem 0.75rem;
+  resize: vertical;
+}
+
+.tv-memory::placeholder,
+.tv-number::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.tv-memory:focus-visible,
+.tv-number:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tv-pill {
+  min-height: 2.5rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px dashed rgba(157, 191, 170, 0.6);
+  border-radius: 6px;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+
+.tv-link {
+  align-self: flex-start;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  padding: 0.4rem 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Sleep slider */
+.tv-sleep {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tv-sleep-value {
+  font-size: 1.4rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.tv-sleep input[type="range"] {
+  width: 100%;
+  height: 2.25rem;
+  accent-color: var(--accent);
+}
+
+.tv-sleep-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* Habits */
+.tv-habits {
+  width: 100%;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.tv-habit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  border-bottom: 1px solid rgba(157, 191, 170, 0.15);
+}
+
+.tv-habit:last-child {
+  border-bottom: none;
+}
+
+.tv-habit-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.tv-habit-name svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: #ffffff;
+}
+
+.tv-marks {
+  display: flex;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.tv-mark {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid rgba(157, 191, 170, 0.45);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tv-mark svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: rgba(240, 237, 232, 0.45);
+  stroke-width: 3;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.tv-mark.is-good {
+  border-color: #5fd38d;
+  background: rgba(95, 211, 141, 0.15);
+}
+
+.tv-mark.is-good svg {
+  stroke: #5fd38d;
+}
+
+.tv-mark.is-bad {
+  border-color: #ef6b6b;
+  background: rgba(239, 107, 107, 0.15);
+}
+
+.tv-mark.is-bad svg {
+  stroke: #ef6b6b;
+}
+
+.tv-number {
+  flex: none;
+  width: 6.5rem;
+  height: 2.75rem;
+  font-family: inherit;
+  font-size: 16px;
+  text-align: center;
+  color: var(--ink);
+  background: rgba(15, 31, 43, 0.6);
+  border: 1px solid rgba(157, 191, 170, 0.45);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Photo viewer on small screens */
+@media (max-width: 760px) {
+  .ht-print img {
+    max-width: calc(100vw - 3rem);
+    max-height: 65vh;
+  }
+}
