@@ -71,9 +71,8 @@ function Tracker() {
       <div className="ht-grid" role="table" aria-label={`${month.label} tracker`}>
         <div className="ht-row ht-head" role="row">
           <div className="ht-day" role="columnheader" aria-label="Day" />
-          <div className="ht-notes" role="columnheader">
-            memories
-          </div>
+          {/* Visually blank; label kept for screen readers. */}
+          <div className="ht-notes" role="columnheader" aria-label="Memories" />
           <div className="ht-habits" role="columnheader" />
         </div>
 
