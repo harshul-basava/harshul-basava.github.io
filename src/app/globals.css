@@ -512,3 +512,108 @@ p {
   color: #f2b8b5;
   margin: 0;
 }
+
+/* ── Habit tracker ──
+   Fixed full-viewport layer so it escapes body's centered flex row (built for
+   the homepage). Rows share the viewport height equally so a 31-day month fits
+   without scrolling; it only scrolls if the window is too short for min sizes. */
+.ht-page {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 1.25rem 3rem 1.25rem;
+  font-family: var(--font-noto-sans-mono), monospace;
+  color: var(--ink);
+}
+
+.ht-title {
+  flex: none;
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin-bottom: 0.6rem;
+}
+
+.ht-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ht-row {
+  flex: 1 1 0;
+  min-height: 1.15rem;
+  display: grid;
+  /* day number | memories (3/7) | habits (4/7) */
+  grid-template-columns: 2.5rem minmax(0, 3fr) minmax(0, 4fr);
+}
+
+/* Rows have no gaps, so each cell's edge joins into one continuous divider. */
+.ht-notes {
+  border-right: 1px solid rgba(157, 191, 170, 0.35);
+}
+
+.ht-row > div {
+  min-height: 0;
+}
+
+.ht-day {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0.6rem;
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-head {
+  flex: none;
+  min-height: 0;
+}
+
+.ht-head > div {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Fixed to the row's height; longer notes scroll inside the cell. */
+.ht-notes textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  overflow: hidden;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  padding: 0.1rem 0.6rem 0;
+}
+
+.ht-notes textarea:focus-visible {
+  outline: none;
+  overflow-y: auto;
+  background: rgba(15, 36, 25, 0.55);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.ht-today {
+  background: rgba(126, 203, 160, 0.08);
+}
+
+.ht-today .ht-day {
+  color: var(--accent);
+  font-weight: 500;
+}
