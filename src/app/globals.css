@@ -613,6 +613,21 @@ p {
   align-items: center;
 }
 
+/* On tracker pages, the page itself (html/body) takes the tracker's base
+   color instead of the homepage's green image. Otherwise the green shows
+   through for a moment on reload and in pull-to-refresh / overscroll. */
+html:has(.ht-theme),
+body:has(.ht-theme) {
+  background: #a9d8f4;
+  background-image: none;
+}
+
+html:has(.ht-theme[data-theme="dark"]),
+body:has(.ht-theme[data-theme="dark"]) {
+  background: #14283a;
+  background-image: none;
+}
+
 /* Background: icy blue (between #a3d0fb and #b5e5ec) with the site's swirl
    pattern multiplied on top. */
 .ht-bg {
