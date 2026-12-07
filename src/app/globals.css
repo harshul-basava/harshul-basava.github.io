@@ -443,7 +443,19 @@ p {
   }
 }
 
-/* ── Habit tracker password gate ── */
+/* ── Habit tracker password gate ──
+   Centered against the viewport (fixed), not body's flex row: body has a 7rem
+   gap and a 980px min-width for the homepage, which shove a lone child off center. */
+.pw-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
 .pw-form {
   position: relative;
   z-index: 2;
