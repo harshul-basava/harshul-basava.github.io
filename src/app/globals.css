@@ -1035,6 +1035,8 @@ p {
 .ht-habit-head.is-track .ht-habit-icon {
   max-width: 100%;
   padding: 0.2rem 0.45rem;
+  /* Lifted off day 1 a little, without changing the header row's height. */
+  transform: translateY(-0.3rem);
 }
 
 /* Same type as the hover tooltip (buttons don't inherit the page font). */
