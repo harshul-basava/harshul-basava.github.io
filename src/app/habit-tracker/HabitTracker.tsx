@@ -35,16 +35,29 @@ function monthInfo(index: number): MonthInfo {
   };
 }
 
-// Notes are kept in this browser's localStorage, one entry per month.
-const storageKey = (m: MonthInfo) =>
-  `habit-tracker:notes:${m.year}-${String(m.month + 1).padStart(2, "0")}`;
+type Sleep = Record<string, number>; // day number -> hours slept the night before
 
-function loadNotes(m: MonthInfo): Notes {
+// Sleep grid columns: 2 through 10 hours.
+const SLEEP_HOURS = Array.from({ length: 9 }, (_, i) => i + 2);
+
+// Everything is kept in this browser's localStorage, one entry per kind per month.
+const storageKey = (kind: "notes" | "sleep", m: MonthInfo) =>
+  `habit-tracker:${kind}:${m.year}-${String(m.month + 1).padStart(2, "0")}`;
+
+function load<T>(key: string): Record<string, T> {
   try {
-    const saved = localStorage.getItem(storageKey(m));
-    return saved ? (JSON.parse(saved) as Notes) : {};
+    const saved = localStorage.getItem(key);
+    return saved ? (JSON.parse(saved) as Record<string, T>) : {};
   } catch {
     return {}; // Unreadable storage: start empty.
+  }
+}
+
+function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage full or blocked: keep the in-memory value.
   }
 }
 
@@ -106,18 +119,29 @@ function Tracker() {
 }
 
 function MonthGrid({ month }: { month: MonthInfo }) {
-  const [notes, setNotes] = useState<Notes>(() => loadNotes(month));
+  const notesKey = storageKey("notes", month);
+  const sleepKey = storageKey("sleep", month);
+  const [notes, setNotes] = useState<Notes>(() => load<string>(notesKey));
+  const [sleep, setSleep] = useState<Sleep>(() => load<number>(sleepKey));
+  const monthName = month.label.split(" ")[0];
 
   const updateNote = (day: number, text: string) => {
     setNotes((prev) => {
       const next: Notes = { ...prev };
       if (text) next[String(day)] = text;
       else delete next[String(day)];
-      try {
-        localStorage.setItem(storageKey(month), JSON.stringify(next));
-      } catch {
-        // Storage full or blocked: keep the in-memory value.
-      }
+      save(notesKey, next);
+      return next;
+    });
+  };
+
+  // Clicking an hour places the day's dot there; clicking the dot again clears it.
+  const toggleSleep = (day: number, hours: number) => {
+    setSleep((prev) => {
+      const next: Sleep = { ...prev };
+      if (next[String(day)] === hours) delete next[String(day)];
+      else next[String(day)] = hours;
+      save(sleepKey, next);
       return next;
     });
   };
@@ -128,31 +152,61 @@ function MonthGrid({ month }: { month: MonthInfo }) {
         <div className="ht-day" role="columnheader" aria-label="Day" />
         {/* Visually blank; label kept for screen readers. */}
         <div className="ht-notes" role="columnheader" aria-label="Memories" />
-        <div className="ht-habits" role="columnheader" />
+        <div className="ht-habits" role="columnheader" aria-label="Hours of sleep">
+          <div className="ht-sleep" aria-hidden="true">
+            {SLEEP_HOURS.map((h) => (
+              <span key={h} className="ht-sleep-label">
+                {h}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {Array.from({ length: month.days }, (_, i) => i + 1).map((day) => (
-        <div
-          key={day}
-          className={`ht-row${day === month.today ? " ht-today" : ""}`}
-          role="row"
-        >
-          <div className="ht-day" role="rowheader">
-            {day}
+      {Array.from({ length: month.days }, (_, i) => i + 1).map((day) => {
+        const slept = sleep[String(day)];
+        return (
+          <div
+            key={day}
+            className={`ht-row${day === month.today ? " ht-today" : ""}`}
+            role="row"
+          >
+            <div className="ht-day" role="rowheader">
+              {day}
+            </div>
+            <div className="ht-notes" role="cell">
+              <input
+                type="text"
+                value={notes[String(day)] ?? ""}
+                onChange={(e) => updateNote(day, e.target.value)}
+                aria-label={`Memories for ${monthName} ${day}`}
+                spellCheck
+              />
+            </div>
+            <div className="ht-habits" role="cell">
+              <div
+                className="ht-sleep"
+                role="group"
+                aria-label={`Sleep the night before ${monthName} ${day}`}
+              >
+                {SLEEP_HOURS.map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    className={`ht-sleep-cell${slept === h ? " is-set" : ""}`}
+                    onClick={() => toggleSleep(day, h)}
+                    aria-pressed={slept === h}
+                    aria-label={`${h} hours`}
+                  >
+                    <span className="ht-dot" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              {/* Room for more habit columns to the right. */}
+            </div>
           </div>
-          <div className="ht-notes" role="cell">
-            <input
-              type="text"
-              value={notes[String(day)] ?? ""}
-              onChange={(e) => updateNote(day, e.target.value)}
-              aria-label={`Memories for ${month.label.split(" ")[0]} ${day}`}
-              spellCheck
-            />
-          </div>
-          {/* Habit columns go here (to be designed). */}
-          <div className="ht-habits" role="cell" />
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
