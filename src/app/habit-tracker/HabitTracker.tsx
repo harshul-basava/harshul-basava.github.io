@@ -1,12 +1,19 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from "react";
 
 type MonthInfo = {
   year: number;
   month: number; // 0-11
   days: number;
   today: number | null; // day to highlight, only when this is the current month
+  editableThrough: number; // last day that can be edited (no future days)
   label: string;
 };
 
@@ -18,16 +25,18 @@ const FIRST_MONTH = { year: 2026, month: 11 }; // December 2026
 // Months as a single counter so stepping across years is simple arithmetic.
 const toIndex = (year: number, month: number) => year * 12 + month;
 
-function monthInfo(index: number): MonthInfo {
+function monthInfo(index: number, now: Date): MonthInfo {
   const year = Math.floor(index / 12);
   const month = index % 12;
-  const now = new Date();
-  const isCurrent = toIndex(now.getFullYear(), now.getMonth()) === index;
+  const days = new Date(year, month + 1, 0).getDate();
+  const current = toIndex(now.getFullYear(), now.getMonth());
   return {
     year,
     month,
-    days: new Date(year, month + 1, 0).getDate(),
-    today: isCurrent ? now.getDate() : null,
+    days,
+    today: index === current ? now.getDate() : null,
+    editableThrough:
+      index < current ? days : index === current ? now.getDate() : 0,
     label: new Date(year, month, 1).toLocaleString("en-US", {
       month: "long",
       year: "numeric",
@@ -35,11 +44,33 @@ function monthInfo(index: number): MonthInfo {
   };
 }
 
+// Current time, refreshed every few seconds so the clock, "today", and the
+// future-day lock stay right if the page is left open (e.g. past midnight).
+function useNow(intervalMs = 5000) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
 type Sleep = Record<string, number>; // day number -> hours slept the night before
 
-// Sleep grid columns: 1 through 10 hours. The 1-hour column carries the
-// vertical axis line.
-const SLEEP_HOURS = Array.from({ length: 10 }, (_, i) => i + 1);
+// Sleep axis: 1 through 10 hours, one column per hour (labels sit at column
+// centers). The 1-hour position carries the vertical axis line.
+const SLEEP_MIN = 1;
+const SLEEP_MAX = 10;
+const SLEEP_HOURS = Array.from(
+  { length: SLEEP_MAX - SLEEP_MIN + 1 },
+  (_, i) => i + SLEEP_MIN,
+);
+const SLEEP_STEP = 0.05; // click precision (3 minutes); keeps quarter hours exact
+const SLEEP_KEY_STEP = 0.25; // arrow-key step (15 minutes)
+
+const clampHours = (h: number) =>
+  Math.round(Math.min(SLEEP_MAX, Math.max(SLEEP_MIN, h)) / SLEEP_STEP) *
+  SLEEP_STEP;
 
 // Everything is kept in this browser's localStorage, one entry per kind per month.
 const storageKey = (kind: "notes" | "sleep", m: MonthInfo) =>
@@ -76,13 +107,11 @@ export default function HabitTracker() {
 }
 
 function Tracker() {
-  const [current] = useState(() => {
-    const now = new Date();
-    return toIndex(now.getFullYear(), now.getMonth());
-  });
+  const now = useNow();
+  const current = toIndex(now.getFullYear(), now.getMonth());
   const first = Math.min(toIndex(FIRST_MONTH.year, FIRST_MONTH.month), current);
   const [viewIndex, setViewIndex] = useState(current);
-  const month = monthInfo(viewIndex);
+  const month = monthInfo(viewIndex, now);
 
   const canGoBack = viewIndex > first;
   const canGoForward = viewIndex < current; // no months that haven't happened yet
@@ -111,6 +140,15 @@ function Tracker() {
         >
           <Chevron direction="right" />
         </button>
+        <time className="ht-now" dateTime={now.toISOString()}>
+          {now.toLocaleString("en-US", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          })}
+          {" · "}
+          {now.toLocaleString("en-US", { hour: "numeric", minute: "2-digit" })}
+        </time>
       </div>
 
       {/* Keyed by month so each month loads its own notes fresh. */}
@@ -136,16 +174,18 @@ function MonthGrid({ month }: { month: MonthInfo }) {
     });
   };
 
-  // Clicking an hour places the day's dot there; clicking the dot again clears it.
-  const toggleSleep = (day: number, hours: number) => {
+  const setSleepFor = (day: number, hours: number | null) => {
     setSleep((prev) => {
       const next: Sleep = { ...prev };
-      if (next[String(day)] === hours) delete next[String(day)];
-      else next[String(day)] = hours;
+      if (hours === null) delete next[String(day)];
+      else next[String(day)] = Number(hours.toFixed(2));
       save(sleepKey, next);
       return next;
     });
   };
+
+  // The header axis; today's hover guide line is drawn up to its bottom edge.
+  const axisRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="ht-grid" role="table" aria-label={`${month.label} tracker`}>
@@ -153,8 +193,12 @@ function MonthGrid({ month }: { month: MonthInfo }) {
         <div className="ht-day" role="columnheader" aria-label="Day" />
         {/* Visually blank; label kept for screen readers. */}
         <div className="ht-notes" role="columnheader" aria-label="Memories" />
-        <div className="ht-habits" role="columnheader" aria-label="Hours of sleep">
-          <div className="ht-sleep" aria-hidden="true">
+        <div
+          className="ht-habits"
+          role="columnheader"
+          aria-label="Hours of sleep"
+        >
+          <div className="ht-sleep" aria-hidden="true" ref={axisRef}>
             {SLEEP_HOURS.map((h) => (
               <span key={h} className="ht-sleep-label">
                 {h}
@@ -166,10 +210,11 @@ function MonthGrid({ month }: { month: MonthInfo }) {
 
       {Array.from({ length: month.days }, (_, i) => i + 1).map((day) => {
         const slept = sleep[String(day)];
+        const future = day > month.editableThrough; // read-only until that day comes
         return (
           <div
             key={day}
-            className={`ht-row${day === month.today ? " ht-today" : ""}`}
+            className={`ht-row${day === month.today ? " ht-today" : ""}${future ? " is-future" : ""}`}
             role="row"
           >
             <div className="ht-day" role="rowheader">
@@ -180,29 +225,20 @@ function MonthGrid({ month }: { month: MonthInfo }) {
                 type="text"
                 value={notes[String(day)] ?? ""}
                 onChange={(e) => updateNote(day, e.target.value)}
+                disabled={future}
                 aria-label={`Memories for ${monthName} ${day}`}
                 spellCheck
               />
             </div>
             <div className="ht-habits" role="cell">
-              <div
-                className="ht-sleep"
-                role="group"
-                aria-label={`Sleep the night before ${monthName} ${day}`}
-              >
-                {SLEEP_HOURS.map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    className={`ht-sleep-cell${slept === h ? " is-set" : ""}`}
-                    onClick={() => toggleSleep(day, h)}
-                    aria-pressed={slept === h}
-                    aria-label={`${h} hours`}
-                  >
-                    <span className="ht-dot" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
+              <SleepTrack
+                label={`Hours of sleep the night before ${monthName} ${day}`}
+                value={slept}
+                showGuide={day === month.today}
+                disabled={future}
+                axisRef={axisRef}
+                onChange={(h) => setSleepFor(day, h)}
+              />
             </div>
           </div>
         );
@@ -224,7 +260,126 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
       strokeLinejoin="miter"
       aria-hidden="true"
     >
-      <polyline points={direction === "left" ? "15,5 8,12 15,19" : "9,5 16,12 9,19"} />
+      <polyline
+        points={direction === "left" ? "15,5 8,12 15,19" : "9,5 16,12 9,19"}
+      />
     </svg>
+  );
+}
+
+/* One day's sleep strip: click anywhere from 1 to 10 h to place the dot there
+   (click on/near the dot to clear it). When showGuide is set and no dot is
+   placed, hovering shows a preview dot plus a line up to the header axis. */
+function SleepTrack({
+  label,
+  value,
+  showGuide,
+  disabled,
+  axisRef,
+  onChange,
+}: {
+  label: string;
+  value: number | undefined;
+  showGuide: boolean;
+  disabled: boolean;
+  axisRef: RefObject<HTMLDivElement | null>;
+  onChange: (hours: number | null) => void;
+}) {
+  const [hover, setHover] = useState<{
+    hours: number;
+    lineHeight: number;
+  } | null>(null);
+
+  // Pointer x -> hours. Hour h sits at the center of column h, matching the labels.
+  const hoursAt = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const col = r.width / SLEEP_HOURS.length;
+    return clampHours(SLEEP_MIN + (e.clientX - r.left - col / 2) / col);
+  };
+
+  const onMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    let lineHeight = 0;
+    const axis = axisRef.current;
+    if (showGuide && axis) {
+      const r = e.currentTarget.getBoundingClientRect();
+      lineHeight = Math.max(
+        0,
+        r.top + r.height / 2 - axis.getBoundingClientRect().bottom,
+      );
+    }
+    setHover({ hours: hoursAt(e), lineHeight });
+  };
+
+  const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const h = hoursAt(e);
+    if (value !== undefined && Math.abs(h - value) <= 0.25) onChange(null);
+    else onChange(h);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const base = value ?? 7;
+    const keys: Record<string, number | null> = {
+      ArrowRight: base + SLEEP_KEY_STEP,
+      ArrowUp: base + SLEEP_KEY_STEP,
+      ArrowLeft: base - SLEEP_KEY_STEP,
+      ArrowDown: base - SLEEP_KEY_STEP,
+      Home: SLEEP_MIN,
+      End: SLEEP_MAX,
+      Delete: null,
+      Backspace: null,
+    };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    const next = keys[e.key];
+    onChange(next === null ? null : clampHours(next));
+  };
+
+  // Horizontal position of an hour value: center of column h.
+  const x = (h: number) =>
+    `calc(var(--sleep-col) * ${(h - SLEEP_MIN + 0.5).toFixed(3)})`;
+  const showPreview = hover !== null && value === undefined;
+
+  return (
+    <div
+      className={`ht-sleep ht-sleep-track${disabled ? " is-disabled" : ""}`}
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={label}
+      aria-disabled={disabled || undefined}
+      aria-valuemin={SLEEP_MIN}
+      aria-valuemax={SLEEP_MAX}
+      aria-valuenow={value}
+      aria-valuetext={value === undefined ? "not set" : `${value} hours`}
+      {...(disabled
+        ? {}
+        : {
+            onMouseMove,
+            onMouseLeave: () => setHover(null),
+            onClick,
+            onKeyDown,
+          })}
+    >
+      {showPreview && showGuide && hover.lineHeight > 0 && (
+        <span
+          className="ht-sleep-guide"
+          style={{ left: x(hover.hours), height: hover.lineHeight }}
+          aria-hidden="true"
+        />
+      )}
+      {showPreview && (
+        <span
+          className="ht-sleep-dot is-preview"
+          style={{ left: x(hover.hours) }}
+          aria-hidden="true"
+        />
+      )}
+      {value !== undefined && (
+        <span
+          className="ht-sleep-dot"
+          style={{ left: x(value) }}
+          aria-hidden="true"
+        />
+      )}
+    </div>
   );
 }

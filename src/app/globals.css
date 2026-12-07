@@ -573,6 +573,17 @@ p {
   outline-offset: 2px;
 }
 
+/* Small live date/time readout, top right. */
+.ht-now {
+  margin-left: auto;
+  align-self: flex-start;
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .ht-arrow:disabled {
   color: var(--muted);
   opacity: 0.35;
@@ -657,9 +668,10 @@ p {
 }
 
 .ht-sleep {
+  --sleep-col: 1.7rem; /* width of one hour on the axis */
   position: relative;
   display: grid;
-  grid-template-columns: repeat(10, 1.7rem);
+  grid-template-columns: repeat(10, var(--sleep-col));
   height: 100%;
 }
 
@@ -675,7 +687,7 @@ p {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0.85rem; /* center of the first (1 h) column */
+  left: calc(var(--sleep-col) / 2); /* the 1 h position */
   width: 1px;
   background: rgba(157, 191, 170, 0.55);
   pointer-events: none;
@@ -686,8 +698,8 @@ p {
   content: "";
   position: absolute;
   bottom: 0;
-  left: 0.85rem; /* center of the first column */
-  right: 0.85rem; /* center of the last column */
+  left: calc(var(--sleep-col) / 2); /* 1 h */
+  right: calc(var(--sleep-col) / 2); /* 10 h */
   height: 1px;
   background: rgba(157, 191, 170, 0.55);
 }
@@ -715,42 +727,56 @@ p {
   transform: translateX(-50%);
 }
 
-.ht-sleep-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0;
-  background: none;
-  border: none;
+/* Continuous strip: the dot can sit anywhere between 1 and 10 h. */
+.ht-sleep-track {
   cursor: pointer;
 }
 
-/* No guide dots: cells are blank until hovered (preview) or chosen (solid). */
-.ht-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--muted);
-  opacity: 0;
-  transition: width 0.12s, height 0.12s, opacity 0.12s, background 0.12s;
+.ht-sleep-track:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  border-radius: 3px;
 }
 
-.ht-sleep-cell:hover .ht-dot {
-  opacity: 0.5;
-}
-
-.ht-sleep-cell.is-set .ht-dot {
+.ht-sleep-dot {
+  position: absolute;
+  top: 50%;
   width: 9px;
   height: 9px;
+  border-radius: 50%;
   background: var(--accent);
-  opacity: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
-.ht-sleep-cell:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: -2px;
-  border-radius: 3px;
+.ht-sleep-dot.is-preview {
+  width: 7px;
+  height: 7px;
+  background: var(--muted);
+  opacity: 0.6;
+}
+
+/* Today's hover guide: from the preview dot straight up to the axis. */
+.ht-sleep-guide {
+  position: absolute;
+  bottom: 50%;
+  width: 1px;
+  background: rgba(157, 191, 170, 0.5);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Future days: read-only and dimmed until they arrive. */
+.ht-sleep-track.is-disabled {
+  cursor: default;
+}
+
+.ht-notes input:disabled {
+  cursor: default;
+}
+
+.is-future .ht-day {
+  opacity: 0.4;
 }
 
 .ht-today {
