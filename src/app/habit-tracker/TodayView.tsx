@@ -10,6 +10,7 @@ import {
 } from "./Habits";
 import { HabitIcon } from "./icons";
 import { PhotoViewer } from "./Photos";
+import ThemeToggle from "./ThemeToggle";
 import { deletePhoto, photoDays, photoKey, savePhoto } from "./photoStore";
 import {
   SLEEP_MAX,
@@ -87,9 +88,15 @@ export default function TodayView({ now }: { now: Date }) {
             {now.toLocaleString("en-US", { month: "long", day: "numeric" })}
           </span>
         </h1>
-        <time dateTime={now.toISOString()}>
-          {now.toLocaleString("en-US", { hour: "numeric", minute: "2-digit" })}
-        </time>
+        <div className="tv-header-side">
+          <time dateTime={now.toISOString()}>
+            {now.toLocaleString("en-US", {
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+          </time>
+          <ThemeToggle />
+        </div>
       </header>
 
       <section className="tv-section">

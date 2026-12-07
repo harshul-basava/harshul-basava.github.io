@@ -496,7 +496,7 @@ p {
 
 .pw-form button:hover:not(:disabled) {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .pw-form button:disabled {
@@ -532,7 +532,83 @@ p {
   --bad-tint: rgba(204, 58, 58, 0.12);
   --today: rgba(255, 255, 255, 0.38);
   --locked: rgba(18, 48, 79, 0.09);
+  --faint: rgba(18, 48, 79, 0.4); /* unselected ✓/✗ on phone */
+  --on-ink: #ffffff; /* text on an --ink background */
+  --on-accent: #ffffff; /* text on an --accent background */
   color: var(--ink);
+}
+
+/* Dark palette: the earlier deep icy blue. Toggled via data-theme="dark". */
+.ht-theme[data-theme="dark"] {
+  --ink: #f0ede8;
+  --muted: #9dbfaa;
+  --accent: #7ecba0;
+  --line: rgba(157, 191, 170, 0.3);
+  --line-strong: rgba(157, 191, 170, 0.5);
+  --hover: rgba(240, 237, 232, 0.08);
+  --hover-strong: rgba(15, 36, 25, 0.55);
+  --field: rgba(15, 31, 43, 0.6);
+  --panel: #0f1f2b;
+  --good: #5fd38d;
+  --good-tint: rgba(95, 211, 141, 0.15);
+  --bad: #ef6b6b;
+  --bad-tint: rgba(239, 107, 107, 0.15);
+  --today: rgba(126, 203, 160, 0.08);
+  --locked: rgba(120, 130, 140, 0.16);
+  --faint: rgba(240, 237, 232, 0.45);
+  --on-ink: #0f1f2b;
+  --on-accent: #0f2419;
+}
+
+.ht-theme[data-theme="dark"] .ht-bg {
+  background: #14283a;
+}
+
+.ht-theme[data-theme="dark"] .ht-bg::before {
+  filter: hue-rotate(78deg) saturate(1.5) brightness(1.08);
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+
+/* Light/dark switch: top right on desktop and phone. */
+.ht-theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-left: 0.6rem;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.ht-theme-toggle svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: currentColor;
+}
+
+.ht-theme-toggle:hover {
+  background: var(--hover);
+}
+
+.ht-theme-toggle:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ht-header .ht-theme-toggle {
+  align-self: flex-start;
+}
+
+.tv-header-side {
+  display: flex;
+  align-items: center;
 }
 
 /* Background: icy blue (between #a3d0fb and #b5e5ec) with the site's swirl
@@ -1405,7 +1481,7 @@ p {
 }
 
 .ht-kind-toggle label.is-selected {
-  color: #ffffff;
+  color: var(--on-ink);
   background: var(--ink);
 }
 
@@ -1678,7 +1754,7 @@ p {
   width: 1.2rem;
   height: 1.2rem;
   fill: none;
-  stroke: rgba(18, 48, 79, 0.4);
+  stroke: var(--faint);
   stroke-width: 3;
   stroke-linecap: square;
   stroke-linejoin: miter;

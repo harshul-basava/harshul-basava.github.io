@@ -22,6 +22,7 @@ import {
 } from "./Habits";
 import NoteViewer from "./NoteViewer";
 import TodayView from "./TodayView";
+import ThemeToggle from "./ThemeToggle";
 import { useResyncOnFocus, useSynced } from "./sync";
 import { migrateLocalPhotos } from "./photoStore";
 import { PhotoButton, PhotoViewer } from "./Photos";
@@ -163,6 +164,7 @@ function Tracker({ version }: { version: number }) {
           {" · "}
           {now.toLocaleString("en-US", { hour: "numeric", minute: "2-digit" })}
         </time>
+        <ThemeToggle />
       </div>
 
       {/* Waits for the month's data from the server; remounts on each pull. */}

@@ -14,7 +14,13 @@ export default async function HabitTrackerPage() {
 
   return (
     // .ht-theme carries the tracker's icy color scheme (see globals.css).
-    <div className="ht-theme">
+    <div className="ht-theme" suppressHydrationWarning>
+      {/* Apply the saved light/dark choice before first paint (no flash). */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `try{if(localStorage.getItem("habit-tracker:theme")==="dark")document.currentScript.parentElement.dataset.theme="dark"}catch(e){}`,
+        }}
+      />
       <div className="ht-bg" aria-hidden="true" />
       {isValidSession(session) ? <HabitTracker /> : <PasswordForm />}
     </div>
