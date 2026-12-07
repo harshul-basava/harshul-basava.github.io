@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Habit } from "./Habits";
+import { markDirty } from "./sync";
 
 /* Shared date math and localStorage helpers for the month grid and the
    phone "today" view, so both read and write the same data. */
@@ -82,8 +83,8 @@ export const HABITS_KEY = "habit-tracker:habits";
 
 export function loadHabits(): Habit[] {
   try {
-    const saved = localStorage.getItem(HABITS_KEY);
-    return saved ? (JSON.parse(saved) as Habit[]) : [];
+    const saved = JSON.parse(localStorage.getItem(HABITS_KEY) ?? "[]");
+    return Array.isArray(saved) ? (saved as Habit[]) : [];
   } catch {
     return [];
   }
@@ -104,4 +105,5 @@ export function save(key: string, value: unknown) {
   } catch {
     // Storage full or blocked: keep the in-memory value.
   }
+  markDirty(key); // queue a push to the server
 }

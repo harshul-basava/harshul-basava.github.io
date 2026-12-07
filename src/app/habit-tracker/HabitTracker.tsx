@@ -22,6 +22,8 @@ import {
 } from "./Habits";
 import NoteViewer from "./NoteViewer";
 import TodayView from "./TodayView";
+import { useResyncOnFocus, useSynced } from "./sync";
+import { migrateLocalPhotos } from "./photoStore";
 import { PhotoButton, PhotoViewer } from "./Photos";
 import { deletePhoto, photoDays, photoKey, savePhoto } from "./photoStore";
 import {
@@ -72,13 +74,53 @@ function Root() {
     () => false,
   );
   const now = useNow();
-  if (!isPhone) return <Tracker />;
-  // Keyed by date so the view resets to the new day at midnight.
+  const [version, bump] = useResyncOnFocus();
+
+  // One-time per device: move photos saved in this browser up to the server.
+  useEffect(() => {
+    migrateLocalPhotos().then((moved) => moved && bump());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once
+  }, []);
+
+  if (!isPhone) return <Tracker version={version} />;
+  const month = monthInfo(toIndex(now.getFullYear(), now.getMonth()), now);
+  // Keyed by date (and sync) so the view resets at midnight / after a re-pull.
   const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
-  return <TodayView key={dateKey} now={now} />;
+  return (
+    <SyncGate keys={monthKeys(month)} version={version}>
+      {(id) => <TodayView key={`${dateKey}|${id}`} now={now} />}
+    </SyncGate>
+  );
 }
 
-function Tracker() {
+// Everything a month's view reads, as localStorage keys.
+const monthKeys = (m: MonthInfo) => [
+  HABITS_KEY,
+  storageKey("notes", m),
+  storageKey("sleep", m),
+  storageKey("marks", m),
+];
+
+/* Renders children once `keys` are pulled from the server, keyed by the pull
+   so they remount with fresh data. While a re-pull for the same keys runs,
+   the current view stays up; for new keys (another month) it waits. */
+function SyncGate({
+  keys,
+  version,
+  children,
+}: {
+  keys: string[];
+  version: number;
+  children: (syncId: string) => React.ReactNode;
+}) {
+  const readyId = useSynced(keys, version);
+  if (!readyId || !readyId.startsWith(keys.join("|") + "#")) {
+    return <div className="ht-loading" aria-busy="true" />;
+  }
+  return <>{children(readyId)}</>;
+}
+
+function Tracker({ version }: { version: number }) {
   const now = useNow();
   const current = toIndex(now.getFullYear(), now.getMonth());
   const first = Math.min(toIndex(START.year, START.month), current);
@@ -123,8 +165,10 @@ function Tracker() {
         </time>
       </div>
 
-      {/* Keyed by month so each month loads its own notes fresh. */}
-      <MonthGrid key={viewIndex} month={month} />
+      {/* Waits for the month's data from the server; remounts on each pull. */}
+      <SyncGate keys={monthKeys(month)} version={version}>
+        {(id) => <MonthGrid key={id} month={month} />}
+      </SyncGate>
     </div>
   );
 }
