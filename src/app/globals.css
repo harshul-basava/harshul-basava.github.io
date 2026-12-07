@@ -931,6 +931,16 @@ p {
   flex: none;
 }
 
+.ht-kind-tag {
+  margin-left: auto;
+  font-size: 0.62rem;
+  font-weight: 400;
+  color: var(--muted);
+  border: 1px solid rgba(157, 191, 170, 0.45);
+  border-radius: 3px;
+  padding: 0 0.3rem;
+}
+
 .ht-habit-pop-desc {
   color: #d6dde3;
   white-space: pre-wrap;
@@ -1004,11 +1014,12 @@ p {
   stroke-linejoin: miter;
 }
 
-.ht-habit-cell.is-done svg {
+/* Green = the outcome you want (✓ for starting, ✗ for stopping). */
+.ht-habit-cell.is-good svg {
   stroke: #5fd38d;
 }
 
-.ht-habit-cell.is-missed svg {
+.ht-habit-cell.is-bad svg {
   stroke: #ef6b6b;
 }
 
@@ -1085,6 +1096,36 @@ p {
 .ht-field textarea:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* Starting / stopping segmented toggle. */
+.ht-kind-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid rgba(157, 191, 170, 0.45);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ht-kind-toggle label {
+  padding: 0.25rem 0.8rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ht-kind-toggle label + label {
+  border-left: 1px solid rgba(157, 191, 170, 0.45);
+}
+
+.ht-kind-toggle label.is-selected {
+  color: #0f1f2b;
+  background: var(--ink);
+}
+
+.ht-kind-toggle label:has(input:focus-visible) {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .ht-icon-grid {

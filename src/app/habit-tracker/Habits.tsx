@@ -15,7 +15,19 @@ export type Habit = {
   title: string;
   description: string;
   icon: string;
+  // "start": building the habit (✓ good). "stop": quitting it (✗ good).
+  // Missing on habits saved before this existed -> treated as "start".
+  kind?: HabitKind;
 };
+export type HabitKind = "start" | "stop";
+
+export const habitKind = (h: Habit): HabitKind => h.kind ?? "start";
+
+// Starting habits first, then stopping; each group keeps the order added.
+export const orderHabits = (habits: Habit[]) => [
+  ...habits.filter((h) => habitKind(h) === "start"),
+  ...habits.filter((h) => habitKind(h) === "stop"),
+];
 export type Mark = "done" | "missed";
 export type Marks = Record<string, Record<string, Mark>>; // habitId -> day -> mark
 
@@ -82,6 +94,9 @@ export function HabitHeader({
           <p className="ht-habit-pop-title">
             <HabitIcon name={habit.icon} />
             {habit.title}
+            <span className={`ht-kind-tag is-${habitKind(habit)}`}>
+              {habitKind(habit) === "start" ? "starting" : "stopping"}
+            </span>
           </p>
           {habit.description ? (
             <p className="ht-habit-pop-desc">{habit.description}</p>
@@ -114,21 +129,29 @@ export function HabitHeader({
 /* ── One day's cell: click cycles empty → ✓ → ✗ → empty ── */
 export function HabitCell({
   label,
+  kind,
   mark,
   disabled,
   onCycle,
 }: {
   label: string;
+  kind: HabitKind;
   mark: Mark | undefined;
   disabled: boolean;
   onCycle: () => void;
 }) {
-  const state =
-    mark === "done" ? "done" : mark === "missed" ? "missed" : "not set";
+  const state = mark === "done" ? "check" : mark === "missed" ? "X" : "not set";
+  // Green when the mark is the outcome you want: ✓ for starting, ✗ for stopping.
+  const tone =
+    mark === undefined
+      ? ""
+      : (mark === "done") === (kind === "start")
+        ? " is-good"
+        : " is-bad";
   return (
     <button
       type="button"
-      className={`ht-habit-cell${mark ? ` is-${mark}` : ""}`}
+      className={`ht-habit-cell${tone}`}
       onClick={onCycle}
       disabled={disabled}
       aria-label={`${label}: ${state}`}
@@ -154,6 +177,7 @@ export function AddHabit({ onAdd }: { onAdd: (h: Omit<Habit, "id">) => void }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [icon, setIcon] = useState<string>(HABIT_ICONS[0]);
+  const [kind, setKind] = useState<HabitKind>("start");
 
   const close = () => dialogRef.current?.close();
 
@@ -161,10 +185,11 @@ export function AddHabit({ onAdd }: { onAdd: (h: Omit<Habit, "id">) => void }) {
     e.preventDefault();
     const t = title.trim();
     if (!t) return;
-    onAdd({ title: t, description: description.trim(), icon });
+    onAdd({ title: t, description: description.trim(), icon, kind });
     setTitle("");
     setDescription("");
     setIcon(HABIT_ICONS[0]);
+    setKind("start");
     close();
   };
 
@@ -210,6 +235,25 @@ export function AddHabit({ onAdd }: { onAdd: (h: Omit<Habit, "id">) => void }) {
               maxLength={500}
             />
           </label>
+
+          <fieldset className="ht-field">
+            <legend>This habit is something I&rsquo;m…</legend>
+            <div className="ht-kind-toggle">
+              {(["start", "stop"] as const).map((k) => (
+                <label key={k} className={k === kind ? "is-selected" : ""}>
+                  <input
+                    type="radio"
+                    name="habit-kind"
+                    value={k}
+                    checked={k === kind}
+                    onChange={() => setKind(k)}
+                    className="sr-only"
+                  />
+                  {k === "start" ? "starting" : "stopping"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           <fieldset className="ht-field">
             <legend>Icon</legend>

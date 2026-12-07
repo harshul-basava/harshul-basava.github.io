@@ -12,7 +12,9 @@ import {
   AddHabit,
   HabitCell,
   HabitHeader,
+  habitKind,
   nextMark,
+  orderHabits,
   type Habit,
   type Marks,
 } from "./Habits";
@@ -190,6 +192,7 @@ function MonthGrid({ month }: { month: MonthInfo }) {
   const [sleep, setSleep] = useState<Sleep>(() => load<number>(sleepKey));
   const marksKey = storageKey("marks", month);
   const [habits, setHabits] = useState<Habit[]>(loadHabits);
+  const orderedHabits = orderHabits(habits);
   const [marks, setMarks] = useState<Marks>(() =>
     load<Marks[string]>(marksKey),
   );
@@ -272,7 +275,7 @@ function MonthGrid({ month }: { month: MonthInfo }) {
           aria-label="Habits and hours of sleep"
         >
           <div className="ht-habit-cols">
-            {habits.map((h) => (
+            {orderedHabits.map((h) => (
               <HabitHeader
                 key={h.id}
                 habit={h}
@@ -322,10 +325,11 @@ function MonthGrid({ month }: { month: MonthInfo }) {
             </div>
             <div className="ht-habits" role="cell">
               <div className="ht-habit-cols">
-                {habits.map((h) => (
+                {orderedHabits.map((h) => (
                   <HabitCell
                     key={h.id}
                     label={`${h.title}, ${monthName} ${day}`}
+                    kind={habitKind(h)}
                     mark={marks[h.id]?.[String(day)]}
                     disabled={locked}
                     onCycle={() => cycleMark(h.id, day)}
