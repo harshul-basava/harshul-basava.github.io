@@ -1036,6 +1036,12 @@ p {
   transition: color 0.15s, border-color 0.15s;
 }
 
+/* Raised so the gap above day 1 is a bit more than the button's own height
+   (translate % is relative to the button), without changing row layout. */
+.ht-add-habit {
+  transform: translateY(-115%);
+}
+
 .ht-add-habit:hover,
 .ht-add-habit:focus-visible {
   color: var(--ink);
