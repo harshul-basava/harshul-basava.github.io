@@ -524,18 +524,18 @@ p {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 1.25rem 3rem 1.25rem;
+  padding: 1.25rem 3rem 2.5rem;
   font-family: var(--font-noto-sans-mono), monospace;
   color: var(--ink);
 }
 
 .ht-title {
   flex: none;
-  font-size: 1.6rem;
+  font-size: 2.4rem;
   font-weight: 500;
   letter-spacing: -0.01em;
-  line-height: 1.2;
-  margin-bottom: 0.6rem;
+  line-height: 1.15;
+  margin-bottom: 0.9rem;
 }
 
 .ht-grid {
@@ -567,7 +567,7 @@ p {
   align-items: center;
   justify-content: flex-end;
   padding-right: 0.6rem;
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   line-height: 1;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -586,25 +586,23 @@ p {
   color: var(--muted);
 }
 
-/* Fixed to the row's height; longer notes scroll inside the cell. */
-.ht-notes textarea {
+/* Single-line input fills the row; its text is vertically centered, so it
+   lines up with the day number. Long notes scroll sideways within the cell. */
+.ht-notes input {
   display: block;
   width: 100%;
   height: 100%;
-  resize: none;
-  overflow: hidden;
   border: none;
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  padding: 0.1rem 0.6rem 0;
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 0 0.6rem;
 }
 
-.ht-notes textarea:focus-visible {
+.ht-notes input:focus-visible {
   outline: none;
-  overflow-y: auto;
   background: rgba(15, 36, 25, 0.55);
   box-shadow: inset 2px 0 0 var(--accent);
 }

@@ -86,8 +86,8 @@ function Tracker() {
               {day}
             </div>
             <div className="ht-notes" role="cell">
-              <textarea
-                rows={1}
+              <input
+                type="text"
                 value={notes[String(day)] ?? ""}
                 onChange={(e) => updateNote(day, e.target.value)}
                 aria-label={`Memories for ${month.label.split(" ")[0]} ${day}`}
